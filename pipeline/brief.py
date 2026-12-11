@@ -11,6 +11,7 @@ Titles and links always come from the source list, never from the model.
 """
 import argparse
 import json
+import re
 from datetime import date
 
 from .util import ROOT, llm_json
@@ -18,6 +19,20 @@ from .util import ROOT, llm_json
 BRIEF_DIR = ROOT / "output" / "briefs"
 SERIES = ["Architecture in 60", "Plant Floor to Model", "Sovereign AI Stack", "Build Log", "Architect's Take"]
 FORMATS = ["text", "thread", "carousel"]
+
+# Stories about governments, courts and policy fights are dropped before the model sees them.
+# Brand rule: no politics. Word match on the title, case ignored. Add words here as needed.
+POLICY_WORDS = re.compile(r"\b(" + "|".join([
+    "govt", "government", "governments", "white house", "congress", "senate", "senator", "parliament",
+    "president", "minister", "election", "elections", "lawmakers", "legislation", "bill", "regulators?",
+    "regulation", "ban", "bans", "banned", "lawsuit", "lawsuits", "sues?", "sued", "court", "judge",
+    "antitrust", "export controls?", "tariffs?", "sanctions?", "lobby", "lobbying", "pentagon",
+    "military", "trump", "biden", "democrats?", "republicans?", "eu ai act",
+]) + r")\b", re.IGNORECASE)
+
+
+def is_political(c: dict) -> bool:
+    return bool(POLICY_WORDS.search(c.get("title") or ""))
 
 
 def build(n: int = 5, candidates: list[dict] = None) -> dict:
@@ -28,7 +43,9 @@ def build(n: int = 5, candidates: list[dict] = None) -> dict:
         candidates = gather_candidates()
     if not candidates:
         raise RuntimeError("No fresh stories found in any source. Check the network or config/feeds.yaml.")
-    candidates = candidates[:60]
+    candidates = [c for c in candidates if not is_political(c)][:60]
+    if not candidates:
+        raise RuntimeError("Every fresh story was about politics or policy. Nothing to pick today.")
     listing = "\n".join(
         f"{i}. [{c.get('source', '')}] {c.get('title', '')} — {(c.get('summary') or '')[:200]}"
         + (f" (heat {c['heat']})" if c.get("heat") else "")
@@ -39,7 +56,8 @@ def build(n: int = 5, candidates: list[dict] = None) -> dict:
 
 Prefer: product launches from Anthropic, Google and Meta and how they work in practice;
 industrial AI; self-hosted and sovereign AI; agents, RAG and evaluation; data platforms.
-Skip: funding news, gossip, politics, stock or market talk, anything about a single employer.
+Skip: funding news, gossip, stock or market talk, anything about a single employer, and anything
+about governments, laws, regulation, courts, elections or policy fights, even when AI is the subject.
 
 STORIES
 {listing}

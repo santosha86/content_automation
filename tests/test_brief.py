@@ -46,6 +46,34 @@ class Brief(unittest.TestCase):
                 except TypeError:
                     self.fail(f"crashed on {bad!r}")
 
+    def test_political_stories_never_reach_the_model(self):
+        cands = CANDS + [
+            {"source": "HN", "title": "US govt/labs plotting to kill open-weight AI models?", "url": "u1"},
+            {"source": "HN", "title": "Senate bill would ban open models", "url": "u2"},
+            {"source": "HN", "title": "OpenAI sued over training data", "url": "u3"},
+            {"source": "HN", "title": "EU AI Act: what changes in 2027", "url": "u4"},
+        ]
+        with mock.patch.object(brief, "llm_json", return_value={"picks": []}) as llm:
+            b = brief.build(5, cands)
+        prompt = llm.call_args[0][0]
+        for t in ("plotting to kill", "Senate bill", "sued over", "EU AI Act"):
+            self.assertNotIn(t, prompt)
+        self.assertEqual(b["considered"], 3)
+        self.assertIn("governments, laws, regulation", prompt)
+
+    def test_policy_filter_keeps_brand_topics(self):
+        keep = ["Sovereign AI stack in 5 layers", "Self-hosting a 70B model", "Billion-token context windows",
+                "Banana-shaped GPU cluster", "Data governance for RAG", "Anthropic ships Skills for agents",
+                "Audit trails for LLM calls"]
+        drop = ["Trump signs AI order", "White House meets AI labs", "Judge blocks model release",
+                "New export controls on GPUs", "Regulators probe AI chatbots"]
+        self.assertEqual([t for t in keep if brief.is_political({"title": t})], [])
+        self.assertEqual([t for t in drop if not brief.is_political({"title": t})], [])
+
+    def test_all_political_is_a_clear_error(self):
+        with self.assertRaisesRegex(RuntimeError, "politics"):
+            brief.build(5, [{"title": "Congress debates AI", "url": "u"}])
+
     def test_no_stories_is_a_clear_error(self):
         with self.assertRaises(RuntimeError):
             brief.build(5, [])
