@@ -26,6 +26,9 @@ If Scan finds nothing (the site changed its layout), select the post text, right
 The extension never presses Post. **Approve** types your reply into the reply box and stops. You press Post yourself. There is no setting to change this.
 
 ## Files
-- `accounts.json` / `accounts.md`: the account list (copied from the brand seed, Dec 2026). Handles marked `unconfirmed` came from memory: open each once before relying on it.
+- `accounts.json` / `accounts.md`: the account list (copied from the brand seed, Dec 2026). Four LinkedIn entries have no LinkedIn link yet (Joe Reis, Kudzai Manditereza, Walker Reynolds, Middle East AI News): they are matched by display name. The two Instagram entries are reference only; the extension does not run on Instagram. Handles marked `unconfirmed` came from memory: open each once before relying on it.
 - `page.js`: the two functions that run in the tab (scan, place reply). Selectors for both sites are here.
 - `sidepanel.js`: the panel, the Claude call and the voice rules (`SYSTEM`). Model: Claude Opus 5.5 at low effort.
+
+## Tests
+`python -m unittest tests.test_engagement` runs the scan, reply and panel code in Chrome against stand-in pages (needs `playwright`). It proves the logic and that Post is never pressed. It cannot prove that LinkedIn and X still use the same page layout: check that once by hand.
