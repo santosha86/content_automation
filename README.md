@@ -56,20 +56,6 @@ Output lands in `output/review/<date>-<slug>/` with the .mp4 and platform-ready 
 
 Optional: drop royalty-free .mp3 tracks in `assets/music/` for an automatic background bed.
 
-## Dashboard
-
-A local control panel — no terminal needed day-to-day.
-
-```bash
-make dashboard        # http://localhost:8420
-```
-
-- **Generate** — trigger a new video (Scout picks the topic, or type one in), watch the run's log live
-- **Runs** — every video as a card: thumbnail, QA gate result, approval status
-- **Review** — click a card to play the video, read the YouTube/Instagram copy, see the QA checklist gap-by-gap, and Approve/Reject
-- **Config** — auto/manual switch per checkpoint (default: auto) and provider ladder per station
-  (local free → free API credits → paid). Persists to `config/controls.yaml`.
-
 ## LinkedIn and X posts (via Typefully)
 
 A week of text posts and carousels lives in `content/<week>/posts.yaml` with its PDFs and images.
@@ -84,6 +70,20 @@ make social-drafts WEEK=week-01    # creates Typefully drafts for the posts that
 - LinkedIn carousels go up as one PDF. X carousels go up as a thread, 4 images per post.
 - Running it twice does not create duplicates (`state/typefully_sent.json`). An edited post is sent again as a new draft.
 - Needs `TYPEFULLY_API_KEY` (API v2) in `.env`. Tests: `python -m unittest tests.test_typefully`.
+
+## Dashboard
+
+A local control panel — no terminal needed day-to-day.
+
+```bash
+make dashboard        # http://localhost:8420
+```
+
+- **Generate** — trigger a new video (Scout picks the topic, or type one in), watch the run's log live
+- **Runs** — every video as a card: thumbnail, QA gate result, approval status
+- **Review** — click a card to play the video, read the YouTube/Instagram copy, see the QA checklist gap-by-gap, and Approve/Reject
+- **Config** — auto/manual switch per checkpoint (default: auto) and provider ladder per station
+  (local free → free API credits → paid). Persists to `config/controls.yaml`.
 
 ## Roadmap
 
