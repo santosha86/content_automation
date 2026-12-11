@@ -188,11 +188,15 @@ class Planner(Base):
     PICKS = [{"title": f"Topic {i}", "url": f"https://example.com/{i}", "angle": "A", "hook": "H", "why": "W"} for i in range(1, 8)]
 
     outline = None
+    single = None
 
     def plan(self, days=7, picks=None):
+        self.asked = []
         def fake_generate(title, hook="", summary="", url="", platforms=None):
+            self.asked.append(list(platforms))
             return {"title": title, "linkedin": f"{title} on LinkedIn.\n\nSecond paragraph." if "linkedin" in platforms else "",
-                    "twitter": [f"{title} tweet 1", f"{title} tweet 2"] if "twitter" in platforms else []}
+                    "twitter": [f"{title} tweet 1", f"{title} tweet 2"] if "twitter" in platforms else [],
+                    "x_single": (self.single or f"{title}: one short point.") if "x_single" in platforms else ""}
 
         from test_carousel import OUTLINE
         with mock.patch.object(week, "CONTENT", self.tmp / "content"), \
@@ -205,10 +209,14 @@ class Planner(Base):
         plan = yaml.safe_load((folder / "posts.yaml").read_text())
         ids = [i["id"] for i in plan["items"]]
         # Mon-Thu: LinkedIn + X. Fri: X only. Sat: nothing. Sun: X only.
-        self.assertEqual(ids, ["1214-li", "1214-x", "1215-li", "1215-x", "1216-li", "1216-x", "1217-li", "1217-x", "1218-x", "1220-x"])
+        self.assertEqual(ids, ["1214-li", "1214-x", "1214-xs", "1215-li", "1215-x", "1215-xs", "1216-li", "1216-x", "1216-xs",
+                               "1217-li", "1217-x", "1217-xs", "1218-x", "1218-xs", "1220-x", "1220-xs"])
         times = tf.slot_times(plan)
         self.assertEqual(times["1214-li"].isoformat(), "2026-12-14T16:00:00+03:00")
         self.assertEqual(times["1218-x"].isoformat(), "2026-12-18T17:00:00+03:00")
+        self.assertEqual(times["1218-xs"].isoformat(), "2026-12-18T10:00:00+03:00")     # short post: morning slot
+        self.assertEqual(len({t for k, t in times.items() if k.startswith("1214-x")}), 2)  # never the same time
+        self.assertEqual(self.asked[0], ["linkedin", "twitter", "x_single"])            # one model call per day
         self.assertEqual(plan["items"][0]["source"], "https://example.com/1")
         self.assertEqual(plan["items"][0]["posts"][0]["text"], "Topic 1 on LinkedIn.\n\nSecond paragraph.\n")
         self.assertEqual(len(plan["items"][1]["posts"]), 2)
@@ -221,9 +229,9 @@ class Planner(Base):
         folder = self.plan(days=4)
         tf.run(folder, schedule=True)
         self.assertEqual(self.calls, [])                                  # planning approves nothing
-        self.assertEqual(len(tf.approve(folder, {"all"})), 8)
+        self.assertEqual(len(tf.approve(folder, {"all"})), 12)
         tf.run(folder, schedule=True)
-        self.assertEqual(len(self.bodies()), 8)
+        self.assertEqual(len(self.bodies()), 12)
         self.assertTrue(all(b["publish_at"] for b in self.bodies()))
 
     @unittest.skipUnless(week.carousel._chrome_bin(), "Chrome not found")
@@ -251,7 +259,7 @@ class Planner(Base):
     def test_a_failed_carousel_leaves_the_day_as_text(self):
         self.outline = self.no_carousel
         plan = yaml.safe_load((self.plan() / "posts.yaml").read_text())
-        self.assertEqual(len(plan["items"]), 10)
+        self.assertEqual(len(plan["items"]), 16)
         self.assertFalse(any("media" in p for i in plan["items"] for p in i["posts"]))
 
     def test_timer_entry_plans_and_sends_plain_drafts_only(self):
@@ -259,12 +267,32 @@ class Planner(Base):
         folder = self.plan(days=4)
         with mock.patch.object(week, "build", lambda days: folder):
             week.main(4, drafts=True)
-            self.assertEqual(len(self.bodies()), 8)
+            self.assertEqual(len(self.bodies()), 12)
             self.assertTrue(all("publish_at" not in b for b in self.bodies()))
             (self.tmp / "sent.json").unlink()
             with mock.patch.dict(os.environ, {"TYPEFULLY_API_KEY": ""}):
                 week.main(4, drafts=True)                                # no key: plan is kept, no crash
-            self.assertEqual(len(self.bodies()), 8)                      # and nothing more was sent
+            self.assertEqual(len(self.bodies()), 12)                     # and nothing more was sent
+
+    def test_short_post_rules(self):
+        self.outline = self.no_carousel
+        self.single = "a" * 300                    # too long: planned, then blocked by the check
+        folder = self.plan(days=1)
+        item = next(i for i in yaml.safe_load((folder / "posts.yaml").read_text())["items"] if i["id"] == "1214-xs")
+        self.assertTrue(tf.check(item, folder))
+        shutil.rmtree(folder)
+        self.single = "Topic 1 tweet 1"            # same as the thread opener: skipped
+        ids = [i["id"] for i in yaml.safe_load((self.plan(days=1) / "posts.yaml").read_text())["items"]]
+        self.assertEqual(ids, ["1214-li", "1214-x"])
+
+    def test_short_post_can_be_switched_off(self):
+        self.outline = self.no_carousel
+        cfg = tf.schedule_cfg()
+        del cfg["plan"]["x_single"]
+        with mock.patch.object(week, "schedule_cfg", lambda: cfg):
+            ids = [i["id"] for i in yaml.safe_load((self.plan(days=1) / "posts.yaml").read_text())["items"]]
+        self.assertEqual(ids, ["1214-li", "1214-x"])
+        self.assertEqual(self.asked[0], ["linkedin", "twitter"])
 
     def test_planning_the_same_week_twice_is_refused(self):
         self.outline = self.no_carousel
@@ -274,7 +302,7 @@ class Planner(Base):
 
     def test_fewer_topics_than_days_and_no_topics(self):
         folder = self.plan(picks=self.PICKS[:2])
-        self.assertEqual(len(yaml.safe_load((folder / "posts.yaml").read_text())["items"]), 4)
+        self.assertEqual(len(yaml.safe_load((folder / "posts.yaml").read_text())["items"]), 6)
         shutil.rmtree(folder)
         with self.assertRaisesRegex(RuntimeError, "Nothing planned"):
             self.plan(picks=[])

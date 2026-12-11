@@ -72,6 +72,19 @@ class ScheduleFunction(unittest.TestCase):
             self.assertEqual(social.schedule_typefully(["hi"], "linkedin")["status"], "error")
 
 
+class Generate(unittest.TestCase):
+    def test_short_post_only_when_asked(self):
+        reply = {"linkedin": "L", "twitter": ["t1"], "x_single": "  Short point.  "}
+        with mock.patch.object(social, "llm_json", return_value=reply) as llm:
+            self.assertEqual(social.generate("T")["x_single"], "")
+            self.assertNotIn("x_single", llm.call_args[0][0])
+            r = social.generate("T", platforms=["twitter", "x_single"])
+            self.assertIn('"x_single"', llm.call_args[0][0])
+        self.assertEqual((r["x_single"], r["linkedin"], r["twitter"]), ("Short point.", "", ["t1"]))
+        with mock.patch.object(social, "llm_json", return_value={"twitter": ["t1"]}):
+            self.assertEqual(social.generate("T", platforms=["x_single"])["x_single"], "")
+
+
 class ServerRoute(unittest.TestCase):
     """Calls the route function directly. fastapi is replaced by a stand-in when it is not installed."""
 

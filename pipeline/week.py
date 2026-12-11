@@ -46,7 +46,8 @@ def build(days: int = 7, start: date = None, picks: list[dict] = None, log=print
     for d, pick in zip(wanted, picks):
         day = DAYS[d.weekday()]
         log(f"[week] {d} {day}: {pick['title']}")
-        platforms = [p for p, key in (("linkedin", "linkedin"), ("twitter", "x")) if day in cfg["plan"][key]]
+        platforms = [p for p, key in (("linkedin", "linkedin"), ("twitter", "x"), ("x_single", "x_single"))
+                     if day in (cfg["plan"].get(key) or [])]
         posts = social.generate(pick["title"], hook=pick.get("hook", ""),
                                 summary=f"{pick.get('angle', '')} {pick.get('why', '')}".strip(),
                                 url=pick.get("url", ""), platforms=platforms)
@@ -76,6 +77,15 @@ def build(days: int = 7, start: date = None, picks: list[dict] = None, log=print
             n_slots = len(cfg["slots"]["x"].get(day, []))
             items.append({"id": f"{d:%m%d}-x", "platform": "x", **common,
                           "at": f"{d} {cfg['slots']['x'][day][-1]}" if n_slots else None, "posts": thread})
+        single = posts.get("x_single", "")
+        x_slots = cfg["slots"]["x"].get(day, [])
+        first_tweet = (posts.get("twitter") or [""])[0].strip()
+        if single and len(x_slots) >= 2 and single.strip() != first_tweet:
+            # The first X slot of the day; the thread keeps the last one.
+            items.append({"id": f"{d:%m%d}-xs", "platform": "x", **common,
+                          "at": f"{d} {x_slots[0]}", "posts": [{"text": _Block(single.strip() + "\n")}]})
+        elif single:
+            log(f"[week] {d} {day}: short X post skipped (no free X slot, or same as the thread opener)")
     if not items:
         raise RuntimeError("Nothing planned: no topics, or no plan days in this period.")
     folder.mkdir(parents=True, exist_ok=True)

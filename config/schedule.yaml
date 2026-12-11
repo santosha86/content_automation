@@ -31,5 +31,7 @@ slots:
 plan:
   linkedin: [Mon, Tue, Wed, Thu]            # the LinkedIn post of that day's topic
   x: [Mon, Tue, Wed, Thu, Fri, Sun]         # the X thread of that day's topic, at the last slot
+  x_single: [Mon, Tue, Wed, Thu, Fri, Sun]  # one short standalone X post at the FIRST X slot of the day
+                                            # (needs 2+ X slots that day). Remove the line to switch off.
   carousel: Wed                             # that day's topic also gets an 8-slide carousel:
                                             # PDF on LinkedIn, images on X. Remove the line for text only.

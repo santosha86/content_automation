@@ -30,7 +30,7 @@ For the next session (any model). Read `CLAUDE.md` first. All commands are in `R
 ## Known limits
 - Voice video: slide timing follows word counts, not the actual speech. Good enough when the script is read as written.
 - Voice video: still slides, no motion.
-- Planner fills one LinkedIn post and one X thread per topic day. The 10:00 X slot stays free.
+- Planner writes one topic per day: LinkedIn post, X thread (17:00) and short X post (10:00). The short post comes from the same model call, so it may echo the thread; judge this at the first real `make week-plan`.
 - Weekly learning reports. It does not change the schedule or the topics by itself.
 - Approval is a command on the laptop. Away from the laptop: read the drafts in Typefully and schedule them there by hand.
 - LinkedIn document title cannot be set through the API as far as found. It is in the draft title.
@@ -40,7 +40,7 @@ For the next session (any model). Read `CLAUDE.md` first. All commands are in `R
 |---|---|---|---|
 | 1 | Exact voice sync | Run faster-whisper (already in requirements, used by `editor.py`) on `voice.m4a`, match beat boundaries to word timestamps, replace `durations()` | Mac, not testable in a cloud session without the model |
 | 2 | Motion in voice videos (Remotion) | Keep `beats.json` as the contract. A Remotion project reads it and renders the same beats with animation. Samples are in New-ideas `07-personal-brand-engine/samples/remotion-source` | npm access |
-| 3 | Short single X posts for the 10:00 slot | One more model call per topic in `week.py`, same checks | Model quality check first |
+| 3 | ~~Short single X posts for the 10:00 slot~~ | Done 11 Dec: `x_single` in the same model call, at the first X slot | Judge quality at the first live `make week-plan` |
 | 4 | Learning feeds planning | After 3 to 4 weeks of numbers: pass the best posts' topics and hooks from `learn.report` into the `brief.py` prompt | Real numbers |
 | 5 | Video publishing | Voice videos to LinkedIn and X through a `posts.yaml` item with `media`. YouTube Shorts and Instagram through the existing `publisher.py` (dry run by default) | Live check 2 first |
 | 6 | Old pipeline model defaults | `.env.example` and `pricing.yaml` name older Claude models. Check current names and prices, then update | Santosh's `.env` may already override |

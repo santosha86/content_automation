@@ -7,16 +7,18 @@ The schedule itself lives in `config/schedule.yaml`.
 
 | | LinkedIn | X | You |
 |---|---|---|---|
-| Mon | 16:00 text | 10:00 single, 17:00 thread | Replies 10:00 and 18:00 |
-| Tue | 16:00 text | 10:00, 17:00 | Replies 10:00 and 18:00 |
-| Wed | 16:00 best post of the week (carousel in phase 2) | 10:00, 17:00 | Replies 10:00 and 18:00 |
-| Thu | 16:00 text | 10:00, 17:00 | Replies 10:00 and 18:00 |
-| Fri | none | 17:00 | Replies if free |
+| Mon | 16:00 text | 10:00 short post, 17:00 thread | Replies 10:00 and 18:00 |
+| Tue | 16:00 text | 10:00 short post, 17:00 thread | Replies 10:00 and 18:00 |
+| Wed | 16:00 carousel (PDF) | 10:00 short post, 17:00 thread with the carousel images | Replies 10:00 and 18:00 |
+| Thu | 16:00 text | 10:00 short post, 17:00 thread | Replies 10:00 and 18:00 |
+| Fri | none | 10:00 short post, 17:00 thread | Replies if free |
 | Sat | none | none | Weekly review: read, approve, schedule (30 to 45 min) |
-| Sun | none | 17:00 | Replies 10:00 and 18:00 |
+| Sun | none | 10:00 short post, 17:00 thread | Replies 10:00 and 18:00 |
 
-The weekly planner fills one LinkedIn post (Mon to Thu) and one X thread at 17:00 per topic day.
-The 10:00 X slot is for short single posts you add yourself or for hot news.
+The weekly planner writes one topic per day. Each topic gives a LinkedIn post (Mon to Thu), an X
+thread at 17:00 and a short standalone X post at 10:00, all from one model call. Hot news you add
+yourself can take any slot: give the item an `at:` time in `posts.yaml`.
+Switch the short posts off by removing the `x_single` line in `config/schedule.yaml`.
 
 ## What the studies say
 

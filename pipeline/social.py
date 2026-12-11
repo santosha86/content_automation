@@ -68,9 +68,13 @@ def context_from_slug(slug: str) -> dict:
 
 def generate(title: str, hook: str = "", summary: str = "", url: str = "",
              platforms: list[str] = None) -> dict:
-    """Draft on-brand posts. Returns {linkedin: str, twitter: [tweets], title}."""
+    """Draft on-brand posts. Returns {linkedin: str, twitter: [tweets], x_single: str, title}.
+    "x_single" in platforms adds one standalone X post (same model call, no extra cost)."""
     platforms = platforms or ["linkedin", "twitter"]
     want = ", ".join(platforms)
+    single = ("\n  \"x_single\": \"<ONE standalone X post, max 240 characters: a different point "
+              "from the thread, not a teaser for it, no link, no hashtags>\","
+              if "x_single" in platforms else "")
     r = llm_json(
         f"""Write social posts about this AI story. {_BRAND}
 
@@ -82,7 +86,7 @@ source: {url or "(none)"}
 
 Produce ONLY the requested platforms ({want}). Reply JSON only:
 {{
-  "linkedin": "<the full LinkedIn post, ready to paste, with line breaks and hashtags>",
+  "linkedin": "<the full LinkedIn post, ready to paste, with line breaks and hashtags>",{single}
   "twitter": ["<tweet 1 (1/🧵 ...)>", "<tweet 2>", "<...>"]
 }}""",
         system="You are a senior developer-brand social writer. Output valid JSON only.",
@@ -91,7 +95,8 @@ Produce ONLY the requested platforms ({want}). Reply JSON only:
     )
     return {"title": title,
             "linkedin": r.get("linkedin", "") if "linkedin" in platforms else "",
-            "twitter": r.get("twitter", []) if "twitter" in platforms else []}
+            "twitter": r.get("twitter", []) if "twitter" in platforms else [],
+            "x_single": str(r.get("x_single") or "").strip() if "x_single" in platforms else ""}
 
 
 def typefully_configured() -> bool:
