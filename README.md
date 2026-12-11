@@ -70,6 +70,22 @@ make dashboard        # http://localhost:8420
 - **Config** — auto/manual switch per checkpoint (default: auto) and provider ladder per station
   (local free → free API credits → paid). Persists to `config/controls.yaml`.
 
+## Text posts + carousels (LinkedIn / X)
+
+```bash
+make social TOPIC="RAG or fine-tuning?"                  # files only
+make social TOPIC="RAG or fine-tuning?" ARGS=--typefully # + one Typefully draft
+```
+
+One topic (or a finished run's `SLUG=`) becomes a LinkedIn post, an X thread and an 8-slide
+"paper" carousel, saved to `output/social/<name>/` (`linkedin.md`, `x-thread.md`,
+`carousel.pdf` for a LinkedIn document post, `carousel-images/` for X). Rendering uses the
+same headless Chrome as screencap (set `CHROME_BIN` if it isn't found).
+
+With `--typefully` and `TYPEFULLY_API_KEY` (API v2) set, everything goes into **one
+Typefully draft**: LinkedIn post + PDF, X thread + PNGs (4 per tweet). It is never
+scheduled or posted; you review and schedule it in Typefully.
+
 ## Roadmap
 
 See the [Project Scope](https://claude.ai/code/artifact/46a0f7dc-6f98-4ebc-949b-8873beab5591) and [Delivery Plan](https://claude.ai/code/artifact/970c5149-11c0-4847-84f5-37c05b1eaddf) documents for the full picture. The Director's contract lives in `config/storyboard.schema.json`; content judgment lives in `.claude/skills/viral-shorts-strategy/`.

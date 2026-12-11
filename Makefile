@@ -30,4 +30,11 @@ dashboard:
 publish:
 	$(PYTHON) -m pipeline.publisher $(SLUG) $(ARGS)
 
-.PHONY: setup video video-topic plan plan-topic eval dashboard publish
+# One topic -> LinkedIn post + X thread + carousel (PDF + PNGs) in output/social/<name>/.
+#   make social TOPIC="RAG or fine-tuning?"          (files only)
+#   make social TOPIC="..." ARGS=--typefully         (also ONE Typefully draft, never scheduled)
+#   make social SLUG=2026-07-11-...                  (from a finished video run)
+social:
+	$(PYTHON) -m pipeline.social $(SLUG) --topic "$(TOPIC)" $(ARGS)
+
+.PHONY: setup video video-topic plan plan-topic eval dashboard publish social

@@ -488,12 +488,15 @@ def social_generate(body: dict = None):
 
 @app.post("/api/social/schedule")
 def social_schedule(body: dict = None):
+    """Send one platform's copy to Typefully as a DRAFT (never scheduled or posted)."""
     from .. import social
     body = body or {}
-    content = (body.get("content") or "").strip()
-    if not content:
+    posts = [p.strip() for p in (body.get("posts") or []) if p and p.strip()]
+    if not posts:
         raise HTTPException(400, "empty content")
-    return social.schedule_typefully(content, body.get("publish_at", "next-free-slot"))
+    if body.get("platform") == "linkedin":
+        return social.typefully_draft(linkedin=posts[0])
+    return social.typefully_draft(tweets=posts)
 
 
 @app.get("/api/checklist")
