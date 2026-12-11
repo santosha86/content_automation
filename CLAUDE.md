@@ -23,6 +23,8 @@ This repo is Santosh's content engine. Goal: personal brand and social media pre
 | Send a week to Typefully as drafts | `make social-drafts WEEK=<folder>` |
 | Record Santosh's approval (only when he says so) | `make social-approve WEEK=<folder>` |
 | Schedule the approved posts | `make social-schedule WEEK=<folder>` |
+| Voice video: script, then build | `make video-script TOPIC="..."`, `make video-build VIDEO=<name>` |
+| Weekly learning report | `make learn` (`make learn-probe` once first) |
 | What is waiting or published | `make social-list STATUS=scheduled` |
 | Tests | `python -m unittest discover -s tests` |
 
@@ -32,5 +34,7 @@ This repo is Santosh's content engine. Goal: personal brand and social media pre
 - `pipeline/social.py`, `pipeline/carousel.py`: one topic to LinkedIn post, X thread and carousel.
 - `pipeline/brief.py`: daily topic brief. `pipeline/week.py`: weekly planner.
 - `config/schedule.yaml`: posting days and times. `docs/posting-schedule.md`: why.
+- `pipeline/voicevideo.py`: script, Santosh's voice recording, slides, video. `pipeline/learn.py`: weekly learning.
+- `scripts/mac_timer.py`: optional weekly timer on the Mac. It may plan and draft, never approve or schedule.
 - `engagement/`: reply extension for Chrome. Separate from the Python pipeline.
 - `output/`, `state/`, `.env`: local only, not in git.

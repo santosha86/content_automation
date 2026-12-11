@@ -116,6 +116,33 @@ make social-schedule WEEK=2026-12-14  # approved posts get their publish time in
 - "Publish now" is never used. Hot news: `make social TOPIC="..." ARGS=--typefully`, then schedule it in Typefully.
 - Typefully publishes at the set time. The laptop does not need to be on after `social-schedule`.
 
+## Voice videos (your voice, visuals made in code)
+
+```bash
+make video-script TOPIC="RAG or fine-tuning?" NOTES="facts and the source to use"
+# read content/videos/<name>/script.md aloud, save the recording there as voice.m4a
+make video-build VIDEO=<name>          # -> content/videos/<name>/video.mp4 (1080x1920)
+```
+
+One slide per beat of the script. Each slide stays for its share of the words, so read the script
+as written. To post it, add an item to a week's `posts.yaml` with `media: [../videos/<name>/video.mp4]`;
+it then goes through the same check, approve and schedule steps.
+
+## Weekly learning
+
+```bash
+make learn-probe     # once: shows the field names Typefully returns
+make learn           # output/learn/<date>.md: totals, best and weakest posts, best time slot
+```
+
+Read-only. It suggests, you decide. Field names are mapped in `config/analytics.yaml` because
+Typefully's docs did not show them; the probe tells you if the mapping is right.
+
+## Mac timer (optional)
+
+`make timer-install` adds a weekly job (Saturdays 08:00) that plans the week and puts plain drafts
+in Typefully. It never approves or schedules. `make timer-remove` deletes it.
+
 ## Daily topic brief
 
 ```bash

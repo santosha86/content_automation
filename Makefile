@@ -71,4 +71,27 @@ social-approve:
 social-schedule:
 	$(PYTHON) -m pipeline.typefully content/$(WEEK) --schedule
 
-.PHONY: week-plan social-show social-approve social-schedule brief social-list social social-check social-drafts setup video video-topic plan plan-topic eval dashboard publish
+# Voice video: script -> you record voice.m4a in the folder -> video.mp4
+#   make video-script TOPIC="RAG or fine-tuning?" NOTES="facts and source to use"
+#   make video-build VIDEO=rag-or-fine-tuning
+video-script:
+	$(PYTHON) -m pipeline.voicevideo script --topic "$(TOPIC)" --notes "$(NOTES)"
+
+video-build:
+	$(PYTHON) -m pipeline.voicevideo build content/videos/$(VIDEO)
+
+# Weekly learning from Typefully's numbers. Run learn-probe once first.
+learn:
+	$(PYTHON) -m pipeline.learn
+
+learn-probe:
+	$(PYTHON) -m pipeline.learn --probe
+
+# Mac only: Saturdays 08:00 plan the week and put plain drafts in Typefully.
+timer-install:
+	$(PYTHON) scripts/mac_timer.py install
+
+timer-remove:
+	$(PYTHON) scripts/mac_timer.py remove
+
+.PHONY: video-script video-build learn learn-probe timer-install timer-remove week-plan social-show social-approve social-schedule brief social-list social social-check social-drafts setup video video-topic plan plan-topic eval dashboard publish

@@ -1,0 +1,22 @@
+# Weekly learning reads post numbers from Typefully's analytics endpoint:
+#   GET /v2/social-sets/{id}/analytics/{platform}/posts
+# The path is in Typefully's API docs. The field names of its answer could NOT be confirmed
+# from the docs (11 Dec 2026). So they are listed here, not in code: run
+#   python -m pipeline.learn --probe
+# once, look at the names it prints, and correct the lists below if needed.
+platforms: [x, linkedin]
+
+# Extra query parameters, if the probe says some are required (for example a date range).
+query: {}
+
+# Our name: the names Typefully may use for it (first match wins, also inside "metrics"/"stats").
+fields:
+  text: [text, preview, content]
+  published_at: [published_at, created_at, date]
+  url: [url, published_url, permalink]
+  impressions: [impressions, impression_count, views]
+  engagements: [engagements, engagement, total_engagements]
+  likes: [likes, like_count]
+  replies: [replies, comments, reply_count]
+  reposts: [reposts, retweets, shares]
+  bookmarks: [bookmarks, saves]

@@ -44,6 +44,13 @@ class Checks(unittest.TestCase):
         self.assertTrue(tf.check(self.item("x", media=["nope.png"]), WEEK))           # missing
         self.assertEqual(tf.check(self.item("ok", "linkedin", ["carousel-1-rag-vs-finetuning.pdf"]), WEEK), [])
 
+    def test_media_outside_the_week_folder(self):
+        import tempfile as _t
+        d = Path(_t.mkdtemp())
+        (d / "wk").mkdir(); (d / "videos" / "a").mkdir(parents=True); (d / "videos" / "a" / "video.mp4").write_bytes(b"x")
+        self.assertEqual(tf.check(self.item("video", "linkedin", ["../videos/a/video.mp4"]), d / "wk"), [])
+        self.assertTrue(tf.check(self.item("video", "linkedin", ["../videos/a/missing.mp4"]), d / "wk"))
+
     def test_week_01_only_confirm_items_blocked(self):
         import yaml
         items = yaml.safe_load((WEEK / "posts.yaml").read_text())["items"]

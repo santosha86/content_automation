@@ -116,7 +116,8 @@ def blocked_terms() -> list[str]:
 def resolve_media(folder: Path, patterns: list[str]) -> tuple[list[Path], list[str]]:
     files, missing = [], []
     for p in patterns or []:
-        found = sorted(folder.glob(p))
+        plain = not any(ch in p for ch in "*?[")
+        found = ([folder / p] if (folder / p).exists() else []) if plain else sorted(folder.glob(p))
         files += found
         if not found:
             missing.append(p)
@@ -246,11 +247,17 @@ def run(folder: Path, send: bool = False, only: set[str] = None, schedule: bool 
         head = f'{item.get("day", ""):4}{item["platform"]:9}{item["id"]:22}'
         problems = check(item, folder)
         fp = _fingerprint(item)
+        prev = sent.get(key, {})                       # an earlier draft of this item, any text
         when = None
         if schedule and not problems:
             when = times.get(item["id"])
             if approved.get(item["id"]) != fp:
-                print(f"{head}not approved, left alone")
+                if prev.get("scheduled_at") and prev.get("fingerprint") != fp:
+                    blocked += 1
+                    print(f"{head}CHANGED after scheduling: the OLD text is still scheduled in Typefully. "
+                          f'Approve again and run --schedule to replace it.  {prev.get("url", "")}')
+                else:
+                    print(f"{head}not approved, left alone")
                 continue
             if when is None:
                 problems = ["no time slot for this day in config/schedule.yaml"]
@@ -260,7 +267,7 @@ def run(folder: Path, send: bool = False, only: set[str] = None, schedule: bool 
             blocked += 1
             print(f"{head}BLOCKED  " + "; ".join(problems))
             continue
-        old = sent.get(key, {}) if sent.get(key, {}).get("fingerprint") == fp else {}
+        old = prev if prev.get("fingerprint") == fp else {}
         if schedule and old.get("scheduled_at") == when.isoformat():
             print(f"{head}already scheduled for {when:%a %d %b %H:%M}")
             continue
@@ -270,9 +277,9 @@ def run(folder: Path, send: bool = False, only: set[str] = None, schedule: bool 
         if not send and not schedule:
             print(f"{head}ok" + ("  (text changed since last send)" if key in sent else ""))
             continue
-        if old:        # the draft is already in Typefully: only give it its time
+        if old:        # same text is already in Typefully: only give it its time
             d = _call("PATCH", f'/social-sets/{sid}/drafts/{old["draft_id"]}', {"publish_at": when.isoformat()})
-            d = {"id": old["draft_id"], "private_url": old["url"], **d}
+            d = {**d, "id": old["draft_id"], "private_url": old["url"]}
         else:
             posts = []
             for post in item["posts"]:
@@ -284,7 +291,20 @@ def run(folder: Path, send: bool = False, only: set[str] = None, schedule: bool 
             title = f'W{plan.get("week", "")} {item.get("day", "")} {item["id"]}'
             if item.get("doc_title"):
                 title += f' | document title: {item["doc_title"]}'
-            d = create_draft(sid, item["platform"], posts, title, publish_at=when)
+            d = None
+            if prev.get("draft_id"):
+                # The text changed: replace the earlier draft, never make a second one. Without
+                # approval (--send) its publish time is removed, so changed text cannot go out.
+                body = {"platforms": {item["platform"]: {"enabled": True, "posts": posts}}, "draft_title": title,
+                        "publish_at": when.isoformat() if when else None}
+                try:
+                    d = _call("PATCH", f'/social-sets/{sid}/drafts/{prev["draft_id"]}', body)
+                    d = {**d, "id": prev["draft_id"], "private_url": prev.get("url", "")}
+                except RuntimeError as e:
+                    if "HTTP 404" not in str(e):       # 404: he deleted it in Typefully, make a new one
+                        raise
+            if d is None:
+                d = create_draft(sid, item["platform"], posts, title, publish_at=when)
         sent[key] = {"draft_id": d["id"], "url": d.get("private_url", ""), "fingerprint": fp}
         if when:
             sent[key]["scheduled_at"] = when.isoformat()

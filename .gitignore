@@ -19,6 +19,9 @@ assets/music/*
 *.mp3
 *.wav
 *.aiff
+*.m4a
+*.aac
+content/videos/*/slides/
 state/tts_cache/
 state/queue.json
 

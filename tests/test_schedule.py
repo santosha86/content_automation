@@ -11,6 +11,10 @@ from zoneinfo import ZoneInfo
 
 import yaml
 
+import sys
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
 from pipeline import typefully as tf
 from pipeline import week
 
@@ -128,6 +132,49 @@ class Approval(Base):
                          [("POST", "/social-sets/7/drafts"), ("PATCH", "/social-sets/7/drafts/51")])
         self.assertEqual(self.bodies("PATCH"), [{"publish_at": "2026-12-14T16:00:00+03:00"}])
 
+    def test_edit_after_scheduling_warns_then_replaces_the_same_draft(self):
+        tf.approve(self.folder, {"a-li"})
+        tf.run(self.folder, schedule=True, only={"a-li"})                # POST, draft 51, scheduled
+        f = self.folder / "posts.yaml"
+        f.write_text(f.read_text().replace("LinkedIn Monday", "LinkedIn Monday, fixed typo"))
+        with mock.patch("builtins.print") as out:
+            self.assertEqual(tf.run(self.folder, schedule=True, only={"a-li"}), 1)
+        self.assertIn("OLD text is still scheduled", out.call_args_list[0].args[0])
+        self.assertEqual(len(self.calls), 1)                             # nothing sent without new approval
+        tf.approve(self.folder, {"a-li"})
+        tf.run(self.folder, schedule=True, only={"a-li"})
+        (m, path, body) = self.calls[-1]
+        self.assertEqual((m, path, len(self.calls)), ("PATCH", "/social-sets/7/drafts/51", 2))   # replaced, not duplicated
+        self.assertEqual(body["platforms"]["linkedin"]["posts"][0]["text"], "LinkedIn Monday, fixed typo")
+        self.assertEqual(body["publish_at"], "2026-12-14T16:00:00+03:00")
+
+    def test_sending_changed_text_as_draft_removes_the_old_publish_time(self):
+        tf.approve(self.folder, {"a-li"})
+        tf.run(self.folder, schedule=True, only={"a-li"})
+        f = self.folder / "posts.yaml"
+        f.write_text(f.read_text().replace("LinkedIn Monday", "LinkedIn Monday, rewritten"))
+        tf.run(self.folder, send=True, only={"a-li"})
+        (m, path, body) = self.calls[-1]
+        self.assertEqual((m, path), ("PATCH", "/social-sets/7/drafts/51"))
+        self.assertIn("publish_at", body)
+        self.assertIsNone(body["publish_at"])                            # back to a plain draft
+        self.assertNotIn("scheduled_at", json.loads((self.tmp / "sent.json").read_text())["wk/a-li"])
+
+    def test_a_draft_deleted_in_typefully_is_made_again(self):
+        tf.run(self.folder, send=True, only={"a-li"})
+        f = self.folder / "posts.yaml"
+        f.write_text(f.read_text().replace("LinkedIn Monday", "LinkedIn Monday v2"))
+
+        def gone(method, url, json=None, timeout=None, headers=None):
+            self.calls.append((method, url.replace(tf.API, ""), json))
+            if method == "PATCH":
+                r = FakeResp(status=404); r.text = "not found"; return r
+            return FakeResp({"id": 77, "private_url": "u"})
+
+        with mock.patch.object(tf.requests, "request", gone):
+            tf.run(self.folder, send=True, only={"a-li"})
+        self.assertEqual([m for m, _, _ in self.calls], ["POST", "PATCH", "POST"])
+
     def test_now_is_never_used(self):
         tf.approve(self.folder, {"all"})
         tf.run(self.folder, schedule=True)
@@ -140,13 +187,17 @@ class Approval(Base):
 class Planner(Base):
     PICKS = [{"title": f"Topic {i}", "url": f"https://example.com/{i}", "angle": "A", "hook": "H", "why": "W"} for i in range(1, 8)]
 
+    outline = None
+
     def plan(self, days=7, picks=None):
         def fake_generate(title, hook="", summary="", url="", platforms=None):
             return {"title": title, "linkedin": f"{title} on LinkedIn.\n\nSecond paragraph." if "linkedin" in platforms else "",
                     "twitter": [f"{title} tweet 1", f"{title} tweet 2"] if "twitter" in platforms else []}
 
+        from test_carousel import OUTLINE
         with mock.patch.object(week, "CONTENT", self.tmp / "content"), \
-                mock.patch.object(week.social, "generate", fake_generate):
+                mock.patch.object(week.social, "generate", fake_generate), \
+                mock.patch.object(week.carousel, "outline", self.outline or (lambda *a, **k: OUTLINE)):
             return week.build(days, start=date(2026, 12, 14), picks=self.PICKS if picks is None else picks, log=lambda *_: None)
 
     def test_a_week_follows_the_plan_days(self):
@@ -162,7 +213,11 @@ class Planner(Base):
         self.assertEqual(plan["items"][0]["posts"][0]["text"], "Topic 1 on LinkedIn.\n\nSecond paragraph.\n")
         self.assertEqual(len(plan["items"][1]["posts"]), 2)
 
+    def no_carousel(self, *a, **k):
+        raise ValueError("carousel switched off for this test")
+
     def test_planned_week_goes_through_check_approve_schedule(self):
+        self.outline = self.no_carousel
         folder = self.plan(days=4)
         tf.run(folder, schedule=True)
         self.assertEqual(self.calls, [])                                  # planning approves nothing
@@ -171,10 +226,57 @@ class Planner(Base):
         self.assertEqual(len(self.bodies()), 8)
         self.assertTrue(all(b["publish_at"] for b in self.bodies()))
 
+    @unittest.skipUnless(week.carousel._chrome_bin(), "Chrome not found")
+    def test_wednesday_gets_a_carousel_that_passes_the_checks_and_uploads(self):
+        folder = self.plan()
+        plan = yaml.safe_load((folder / "posts.yaml").read_text())
+        li, x = (next(i for i in plan["items"] if i["id"] == k) for k in ("1216-li", "1216-x"))
+        self.assertEqual(li["posts"][0]["media"], ["1216-carousel.pdf"])
+        self.assertEqual([p.get("media") for p in x["posts"]],
+                         [["1216-carousel-images/slide-0[1-4].png"], ["1216-carousel-images/slide-0[5-8].png"]])
+        self.assertEqual(sum("media" in p for i in plan["items"] for p in i["posts"]), 3)   # only Wednesday
+        self.assertEqual((tf.check(li, folder), tf.check(x, folder)), ([], []))
+        puts = []
+        with mock.patch.object(tf.requests, "put", lambda url, data=None, timeout=None: puts.append(len(data)) or FakeResp()), \
+                mock.patch.object(tf.requests, "request", lambda m, url, json=None, timeout=None, headers=None: (
+                    self.calls.append((m, url.replace(tf.API, ""), json)),
+                    FakeResp({"media_id": f"m{len(self.calls)}", "upload_url": "https://s3/put", "status": "ready", "id": 9, "private_url": "u"}))[1]):
+            tf.approve(folder, {"1216-li", "1216-x"})
+            tf.run(folder, schedule=True)
+        self.assertEqual(len(puts), 9)                                    # 1 PDF + 8 images
+        drafts = [b for m, p, b in self.calls if m == "POST" and p.endswith("/drafts")]
+        self.assertEqual(len(drafts[0]["platforms"]["linkedin"]["posts"][0]["media_ids"]), 1)
+        self.assertEqual([len(p["media_ids"]) for p in drafts[1]["platforms"]["x"]["posts"]], [4, 4])
+
+    def test_a_failed_carousel_leaves_the_day_as_text(self):
+        self.outline = self.no_carousel
+        plan = yaml.safe_load((self.plan() / "posts.yaml").read_text())
+        self.assertEqual(len(plan["items"]), 10)
+        self.assertFalse(any("media" in p for i in plan["items"] for p in i["posts"]))
+
+    def test_timer_entry_plans_and_sends_plain_drafts_only(self):
+        self.outline = self.no_carousel
+        folder = self.plan(days=4)
+        with mock.patch.object(week, "build", lambda days: folder):
+            week.main(4, drafts=True)
+            self.assertEqual(len(self.bodies()), 8)
+            self.assertTrue(all("publish_at" not in b for b in self.bodies()))
+            (self.tmp / "sent.json").unlink()
+            with mock.patch.dict(os.environ, {"TYPEFULLY_API_KEY": ""}):
+                week.main(4, drafts=True)                                # no key: plan is kept, no crash
+            self.assertEqual(len(self.bodies()), 8)                      # and nothing more was sent
+
+    def test_planning_the_same_week_twice_is_refused(self):
+        self.outline = self.no_carousel
+        self.plan(days=2)
+        with self.assertRaisesRegex(RuntimeError, "already planned"):
+            self.plan(days=2)
+
     def test_fewer_topics_than_days_and_no_topics(self):
         folder = self.plan(picks=self.PICKS[:2])
         self.assertEqual(len(yaml.safe_load((folder / "posts.yaml").read_text())["items"]), 4)
-        with self.assertRaises(RuntimeError):
+        shutil.rmtree(folder)
+        with self.assertRaisesRegex(RuntimeError, "Nothing planned"):
             self.plan(picks=[])
 
 
