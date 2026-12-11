@@ -34,13 +34,13 @@ function scanPage(max) {
   return posts.filter((p) => !seen.has(p.id) && seen.add(p.id)).slice(0, max);
 }
 
-async function placeReply(id, text, autoPost) {
+async function placeReply(id, text) {
   const wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const find = async (sel, root = document) => {
     for (let i = 0; i < 20; i++) { const e = root.querySelector(sel); if (e) return e; await wait(150); }
     return null;
   };
-  let post, editor, submit;
+  let post, editor;
   if (location.hostname.endsWith("x.com")) {
     post = [...document.querySelectorAll('article[data-testid="tweet"]')]
       .find((a) => a.querySelector(`a[href$="${id}"] time`));
@@ -48,7 +48,6 @@ async function placeReply(id, text, autoPost) {
     post.scrollIntoView({ block: "center" });
     post.querySelector('[data-testid="reply"]')?.click();
     editor = await find('[role="dialog"] [data-testid="tweetTextarea_0"]');
-    submit = () => document.querySelector('[role="dialog"] [data-testid="tweetButton"]');
   } else {
     post = document.querySelector(`[data-urn="${id}"]`);
     if (!post) return "Post is not on screen. Scroll back to it and press Approve again.";
@@ -56,15 +55,9 @@ async function placeReply(id, text, autoPost) {
     const box = '.ql-editor[contenteditable="true"], [contenteditable="true"][role="textbox"]';
     editor = post.querySelector(box);
     if (!editor) { post.querySelector('button[aria-label*="omment"]')?.click(); editor = await find(box, post); }
-    submit = () => post.querySelector("button.comments-comment-box__submit-button, button[class*='submit-button']");
   }
   if (!editor) return "Could not open the reply box. The text is on your clipboard: paste it yourself.";
   editor.focus();
   document.execCommand("insertText", false, text);
-  if (!autoPost) return "placed";
-  await wait(400);
-  const btn = submit();
-  if (!btn) return "Could not find the Post button. Press it yourself.";
-  btn.click();
-  return "posted";
+  return "placed"; // never presses Post
 }

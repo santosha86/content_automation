@@ -1,7 +1,5 @@
-// false: Approve types your reply into the post's reply box, and you press Post yourself.
-// true:  Approve also presses Post. X and LinkedIn treat that as automation and may
-//        restrict or suspend the account. Change it only if you accept that risk.
-const AUTO_POST = false;
+// Approve types your reply into the post's reply box. You press Post yourself.
+// The extension never presses Post.
 
 const MAX_POSTS = 10;
 const $ = (id) => document.getElementById(id);
@@ -73,10 +71,9 @@ function addCard(p, tabId) {
     if (!text) return;
     await navigator.clipboard.writeText(text).catch(() => {});
     if (!tabId) return st("Copied. Paste it as your reply.");
-    const [{ result }] = await chrome.scripting.executeScript({ target: { tabId }, func: placeReply, args: [p.id, text, AUTO_POST] });
-    if (result === "placed") st("In the reply box. Check it and press Post yourself.");
-    else if (result === "posted") st("Posted.");
-    else return st(result);
+    const [{ result }] = await chrome.scripting.executeScript({ target: { tabId }, func: placeReply, args: [p.id, text] });
+    if (result !== "placed") return st(result);
+    st("In the reply box. Check it and press Post yourself.");
     c.classList.add("done");
   };
   $("cards").append(c);

@@ -22,9 +22,8 @@ If Scan finds nothing (the site changed its layout), select the post text, right
 - Your API key stays in Chrome local storage on your machine and is sent only to `api.anthropic.com`. Post text goes to Anthropic for drafting. Nothing else leaves your browser.
 - LinkedIn and X see a reply typed into their reply box. They cannot see the extension's storage or your key.
 
-## Posting on approval
-`AUTO_POST` at the top of `sidepanel.js` is `false`: you press the final Post button.
-Set it to `true` and **Approve** also presses Post. X says scripting its website can lead to permanent suspension, and LinkedIn does not allow extensions that automate activity, so keep it `false` unless you accept that risk.
+## Posting
+The extension never presses Post. **Approve** types your reply into the reply box and stops. You press Post yourself. There is no setting to change this.
 
 ## Files
 - `accounts.json` / `accounts.md`: the account list (copied from the brand seed, Dec 2026). Handles marked `unconfirmed` came from memory: open each once before relying on it.
