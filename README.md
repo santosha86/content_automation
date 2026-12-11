@@ -101,6 +101,21 @@ With `--typefully` and `TYPEFULLY_API_KEY` (API v2) set, everything goes into **
 Typefully draft**: LinkedIn post + PDF, X thread + PNGs (4 per tweet). It is never
 scheduled or posted; you review and schedule it in Typefully.
 
+## Weekly flow: review once, posts go out by themselves
+
+```bash
+make week-plan                        # picks topics, writes the next 7 days to content/<date>/posts.yaml
+make social-show WEEK=2026-12-14      # read every post with the time it will go out
+make social-approve WEEK=2026-12-14   # approve all that pass the checks (or IDS=id1,id2)
+make social-schedule WEEK=2026-12-14  # approved posts get their publish time in Typefully
+```
+
+- Times come from `config/schedule.yaml` (LinkedIn 16:00 on four weekdays, X at 10:00 and 17:00, Riyadh time). Reasons and sources: [docs/posting-schedule.md](docs/posting-schedule.md).
+- Only approved posts are scheduled. Editing a post after approval cancels the approval.
+- A post whose time has passed, or whose day has no free slot, is blocked, not sent late.
+- "Publish now" is never used. Hot news: `make social TOPIC="..." ARGS=--typefully`, then schedule it in Typefully.
+- Typefully publishes at the set time. The laptop does not need to be on after `social-schedule`.
+
 ## Daily topic brief
 
 ```bash

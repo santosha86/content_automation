@@ -115,7 +115,7 @@ class Send(unittest.TestCase):
         with mock.patch.object(tf.requests, "request", return_value=FakeResp({"results": [
                 {"status": "published", "published_at": "2026-12-14T06:00:00Z", "preview": "Most AI projects",
                  "x_published_url": "https://x.com/u/status/1"}]})) as req, mock.patch("builtins.print") as out:
-            tf.show("published")
+            tf.show_typefully("published")
         method, url = req.call_args[0]
         self.assertEqual((method, url), ("GET", tf.API + "/social-sets/7/drafts?limit=50&order_by=-updated_at&status=published"))
         self.assertIn("https://x.com/u/status/1", out.call_args[0][0])

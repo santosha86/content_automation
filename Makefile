@@ -54,4 +54,21 @@ brief:
 social-list:
 	$(PYTHON) -m pipeline.typefully --list $(STATUS)
 
-.PHONY: brief social-list social social-check social-drafts setup video video-topic plan plan-topic eval dashboard publish
+# Weekly flow: plan -> read -> approve -> schedule. Only approved posts get a publish time.
+#   make week-plan                         (next 7 days; DAYS=4 for fewer)
+#   make social-show WEEK=2026-12-14       (read everything with its time)
+#   make social-approve WEEK=2026-12-14    (IDS=id1,id2 for some; default all that pass the checks)
+#   make social-schedule WEEK=2026-12-14
+week-plan:
+	$(PYTHON) -m pipeline.week --days $(or $(DAYS),7)
+
+social-show:
+	$(PYTHON) -m pipeline.typefully content/$(WEEK) --show
+
+social-approve:
+	$(PYTHON) -m pipeline.typefully content/$(WEEK) --approve $(or $(IDS),all)
+
+social-schedule:
+	$(PYTHON) -m pipeline.typefully content/$(WEEK) --schedule
+
+.PHONY: week-plan social-show social-approve social-schedule brief social-list social social-check social-drafts setup video video-topic plan plan-topic eval dashboard publish
