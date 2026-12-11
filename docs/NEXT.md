@@ -43,7 +43,7 @@ For the next session (any model). Read `CLAUDE.md` first. All commands are in `R
 | 3 | ~~Short single X posts for the 10:00 slot~~ | Done 11 Dec: `x_single` in the same model call, at the first X slot | Judge quality at the first live `make week-plan` |
 | 4 | Learning feeds planning | After 3 to 4 weeks of numbers: pass the best posts' topics and hooks from `learn.report` into the `brief.py` prompt | Real numbers |
 | 5 | Video publishing | Voice videos to LinkedIn and X through a `posts.yaml` item with `media`. YouTube Shorts and Instagram through the existing `publisher.py` (dry run by default) | Live check 2 first |
-| 6 | Old pipeline model defaults | `.env.example` and `pricing.yaml` name older Claude models. Check current names and prices, then update | Santosh's `.env` may already override |
+| 6 | ~~Old pipeline model defaults~~ | Done 11 Dec: `config/pricing.yaml` has the 5.5 models and a corrected Sonnet 5 price; `.env.example` suggests `claude-sonnet-5-5`. Code defaults unchanged (Sonnet 5 is still listed by Anthropic). Your own `.env` decides the model: change `LLM_MODEL` there yourself | One live run with the new model |
 | 7 | Reddit, Instagram, WhatsApp | In scope later (handover). Not designed |  |
 | 8 | Engine data in Supabase | Parked. Only useful for cloud runs when the laptop is off |  |
 | 9 | SIGNAL end card in the Shorts pipeline | Decide: keep as a separate faceless channel or switch to the personal brand |  |

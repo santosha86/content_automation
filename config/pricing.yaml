@@ -3,8 +3,12 @@
 # silently $0). Provider 'ollama' is always $0 regardless of model name.
 # Verify OpenRouter slug prices at openrouter.ai/models (they change).
 llm:  # USD per 1M tokens
-  # Anthropic direct (model ids as sent to the Anthropic API)
-  claude-sonnet-5:            {input: 3.00,  output: 15.00}
+  # Anthropic direct (model ids as sent to the Anthropic API).
+  # Checked 11 Dec 2026 against platform.claude.com model pages. Older rows stay so past runs keep a price.
+  claude-opus-5-5:            {input: 4.00,  output: 20.00}
+  claude-sonnet-5-5:          {input: 2.00,  output: 10.00}
+  claude-haiku-5-5:           {input: 0.10,  output: 0.50}   # prompts up to 100K tokens; above: 0.50 / 2.50
+  claude-sonnet-5:            {input: 2.00,  output: 10.00}  # was 3.00 / 15.00 here: wrong
   claude-opus-4-8:            {input: 5.00,  output: 25.00}
   claude-haiku-4-5:           {input: 1.00,  output: 5.00}
   # OpenRouter slugs (pass-through pricing; adjust to the live rate)
