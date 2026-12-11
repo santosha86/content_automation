@@ -465,7 +465,7 @@ async function generateSocial() {
     html += `<div class="social-card"><div class="social-card-head"><h4>LinkedIn</h4>
       <div><span class="muted">${r.linkedin.length} chars</span>
       <button class="btn-link" onclick="copyText(${JSON.stringify(r.linkedin).replace(/"/g, "&quot;")}, this)">copy</button>
-      <button class="btn-link" onclick="scheduleSocial(this)" data-content="${encodeURIComponent(r.linkedin)}">schedule</button></div></div>
+      <button class="btn-link" onclick="scheduleSocial(this)" data-platform="linkedin" data-posts="${encodeURIComponent(JSON.stringify([r.linkedin]))}">send draft</button></div></div>
       <div class="social-text">${escapeHtml(r.linkedin)}</div></div>`;
   }
   if (r.twitter && r.twitter.length) {
@@ -473,21 +473,21 @@ async function generateSocial() {
     const full = r.twitter.join("\n\n");
     html += `<div class="social-card"><div class="social-card-head"><h4>X / Twitter thread</h4>
       <div><button class="btn-link" onclick="copyText(${JSON.stringify(full).replace(/"/g, "&quot;")}, this)">copy all</button>
-      <button class="btn-link" onclick="scheduleSocial(this)" data-content="${encodeURIComponent(full)}">schedule</button></div></div>
+      <button class="btn-link" onclick="scheduleSocial(this)" data-platform="x" data-posts="${encodeURIComponent(JSON.stringify(r.twitter))}">send draft</button></div></div>
       <div class="thread">${thread}</div></div>`;
   }
   out.innerHTML = html || `<div class="muted">No posts generated.</div>`;
 }
 async function scheduleSocial(btn) {
-  const content = decodeURIComponent(btn.dataset.content);
-  btn.textContent = "scheduling…";
+  const posts = JSON.parse(decodeURIComponent(btn.dataset.posts));
+  btn.textContent = "sending…";
   const r = await (await fetch("/api/social/schedule", {
     method: "POST", headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ content, publish_at: "next-free-slot" }) })).json();
-  btn.textContent = r.status === "scheduled" ? "scheduled ✓" : (r.status === "not_configured" ? "add TYPEFULLY_API_KEY" : "failed");
-  toast(r.status === "scheduled" ? "Scheduled to Typefully" : (r.status === "not_configured" ? "Add TYPEFULLY_API_KEY to .env" : "Schedule failed"),
-    r.status === "scheduled" ? "good" : "bad");
-  setTimeout(() => (btn.textContent = "schedule"), 2500);
+    body: JSON.stringify({ posts, platform: btn.dataset.platform }) })).json();
+  btn.textContent = r.status === "drafted" ? "draft sent ✓" : (r.status === "dry_run" ? "add TYPEFULLY_API_KEY" : (r.status === "blocked" ? "blocked" : "failed"));
+  toast(r.status === "drafted" ? "Draft is in Typefully. Schedule it there." : (r.status === "dry_run" ? "Add TYPEFULLY_API_KEY to .env" : (r.reason || "Send failed")),
+    r.status === "drafted" ? "good" : "bad");
+  setTimeout(() => (btn.textContent = "send draft"), 2500);
 }
 
 // ---------- analytics ----------

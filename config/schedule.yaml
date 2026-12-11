@@ -1,0 +1,35 @@
+# When posts go out. Times are in `timezone`. Change freely: no code edits needed.
+#
+# Why these times (research, Dec 2026; see docs/posting-schedule.md for sources):
+# - LinkedIn: studies agree on weekday afternoons. 16:00 Riyadh is also midday in Europe,
+#   early evening in India and morning on the US east coast.
+# - X: one study says weekday mornings, another says afternoons. So two slots a day:
+#   10:00 Riyadh (local morning) and 17:00 Riyadh (morning on the US east coast).
+# - LinkedIn 4 posts a week, never 2 on one day. X every day.
+timezone: Asia/Riyadh
+
+# Every time a post is allowed to go out. The 1st post of a day takes the 1st time, and so on.
+slots:
+  linkedin:
+    Mon: ["16:00"]
+    Tue: ["16:00"]
+    Wed: ["16:00"]
+    Thu: ["16:00"]
+    Fri: ["16:00"]
+    Sat: ["10:00"]
+    Sun: ["16:00"]
+  x:
+    Mon: ["10:00", "17:00"]
+    Tue: ["10:00", "17:00"]
+    Wed: ["10:00", "17:00"]
+    Thu: ["10:00", "17:00"]
+    Fri: ["10:00", "17:00"]
+    Sat: ["10:00", "17:00"]
+    Sun: ["10:00", "17:00"]
+
+# What the weekly planner (make week-plan) fills by itself: one topic per day.
+plan:
+  linkedin: [Mon, Tue, Wed, Thu]            # the LinkedIn post of that day's topic
+  x: [Mon, Tue, Wed, Thu, Fri, Sun]         # the X thread of that day's topic, at the last slot
+  carousel: Wed                             # that day's topic also gets an 8-slide carousel:
+                                            # PDF on LinkedIn, images on X. Remove the line for text only.

@@ -1,0 +1,66 @@
+"""Run: python -m unittest tests.test_brief   (no network, model is stubbed)"""
+import json
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+from pipeline import brief
+
+CANDS = [
+    {"source": "Hacker News", "title": 'Anthropic ships "Skills" for agents', "summary": "400 points", "url": "https://example.com/a", "heat": 80},
+    {"source": "TechCrunch AI", "title": "Startup raises $50M", "summary": "Funding", "url": "https://example.com/b"},
+    {"source": "Reddit", "title": "Self-hosting a 70B model on two GPUs", "summary": "LocalLLaMA", "url": "https://example.com/c", "heat": 55},
+]
+PICKS = {"picks": [
+    {"index": 0, "series": "Architect's Take", "format": "thread", "angle": "A", "hook": "H", "why": "W",
+     "title": "INVENTED TITLE", "url": "https://invented.example"},
+    {"index": 0, "series": "Build Log", "format": "text", "angle": "dup", "hook": "", "why": ""},      # duplicate
+    {"index": 9, "series": "Build Log", "format": "text", "angle": "bad", "hook": "", "why": ""},      # not in list
+    {"index": "x"},                                                                                    # garbage
+    {"index": 2, "series": "Not A Series", "format": "video", "angle": "A2", "hook": "H2", "why": "W2"},
+]}
+
+
+class Brief(unittest.TestCase):
+    def test_picks_use_source_titles_and_links_and_drop_bad_rows(self):
+        with mock.patch.object(brief, "llm_json", return_value=PICKS) as llm:
+            b = brief.build(5, CANDS)
+        self.assertEqual([(p["title"], p["url"]) for p in b["picks"]],
+                         [(CANDS[0]["title"], "https://example.com/a"), (CANDS[2]["title"], "https://example.com/c")])
+        self.assertEqual((b["picks"][1]["series"], b["picks"][1]["format"]), ("Architect's Take", "text"))
+        self.assertEqual(b["considered"], 3)
+        prompt = llm.call_args[0][0]
+        self.assertIn("no employer", prompt)                  # brand guardrails are in the prompt
+        self.assertIn("2. [Reddit] Self-hosting", prompt)
+
+    def test_n_limits_the_picks(self):
+        with mock.patch.object(brief, "llm_json", return_value=PICKS):
+            self.assertEqual(len(brief.build(1, CANDS)["picks"]), 1)
+
+    def test_model_garbage_gives_an_empty_brief_not_a_crash(self):
+        for bad in ([], {}, {"picks": None}, {"picks": ["x"]}):
+            with mock.patch.object(brief, "llm_json", return_value=bad):
+                try:
+                    self.assertEqual(brief.build(5, CANDS)["picks"], [])
+                except TypeError:
+                    self.fail(f"crashed on {bad!r}")
+
+    def test_no_stories_is_a_clear_error(self):
+        with self.assertRaises(RuntimeError):
+            brief.build(5, [])
+
+    def test_run_writes_markdown_and_json(self):
+        with tempfile.TemporaryDirectory() as d, mock.patch.object(brief, "BRIEF_DIR", Path(d)), \
+                mock.patch.object(brief, "llm_json", return_value=PICKS):
+            path = brief.run(5, CANDS)
+            md = path.read_text()
+            data = json.loads(path.with_suffix(".json").read_text())
+        self.assertEqual(len(data["picks"]), 2)
+        self.assertIn("https://example.com/a", md)
+        self.assertNotIn("invented", md.lower())
+        self.assertIn("make social TOPIC=\"Anthropic ships 'Skills' for agents\"", md)
+
+
+if __name__ == "__main__":
+    unittest.main()

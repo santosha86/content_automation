@@ -2,32 +2,42 @@
 
 Same brain, different surface: the pipeline already researches and frames AI news for
 video; this reuses that to draft text posts. Brand voice + format rules are encoded below
-(professional-but-approachable, value-first). Optionally schedules via Typefully.
+(calm, plain, architect-to-colleague) and the brand guardrails. Optionally creates a
+Typefully draft (never scheduled or posted). `package()` also renders a carousel.
 """
 import json
 import os
 from pathlib import Path
-
-import requests
 
 from .util import ROOT, llm_json
 
 REVIEW_DIR = ROOT / "output" / "review"
 RUNS_DIR = ROOT / "output" / "runs"
 
-_BRAND = """Voice: professional but approachable — a knowledgeable colleague, not a
-textbook. Active voice, lead with value, one idea per line. Concrete examples over
-abstract claims. Topics: AI agents, developer tools, software architecture, emerging tech.
+_BRAND = """Who: a Data & AI platform architect, 16 years in oil & gas, utilities, telecom and
+mining. Positioning: "the architect who makes AI work in heavy industry, and keeps the data
+at home." Audience: data/AI engineers and architects, IT/OT and digital leaders, builders of
+self-hosted AI.
+Voice: calm, direct, experienced. Plain words, short sentences, one idea per sentence. Speaks
+to a smart colleague and uses "you". Light humour is fine, sarcasm is not. Never use:
+game-changer, insane, mind-blowing, revolutionary, "in today's fast-paced world", "let's dive in".
+Hook formulas: wrong question ("Stop asking X. Ask Y.") | failure ("Your AI pilot worked.
+Production didn't.") | number ("3 things I check before any RAG project") | contrarian ("You
+don't need an agent for that.") | cost/risk ("This one design choice doubles your LLM bill.").
+Guardrails (never break): no employer, client, colleague or vendor names; no stock, options,
+trading or financial advice; no religion or politics; no number without a source in the story;
+no invented case studies.
 
 LinkedIn post rules:
-- Structure: Hook (1-2 lines) -> Context (2-3 lines) -> Body (3-5 short paragraphs) ->
-  Takeaway -> a CTA question -> 3-5 hashtags.
-- Max ~1300 characters. A blank line between every paragraph. Hashtags ONLY at the end.
-- The hook must stop the scroll: a surprising stat, a bold claim, or a direct question.
+- The first 2 lines must earn the "...see more" click (use a hook formula).
+- Then 5-8 short lines: the insight, 3 points as "→ " lines, then one question as the CTA
+  (e.g. "What would you add?"). A blank line between blocks. Max ~1300 characters.
+- 0-3 hashtags, only at the very end. Post natively: no link in the body unless essential.
 
-X / Twitter thread rules:
-- Tweet 1: `1/🧵` hook that stands alone. Tweets 2..N: context then points. Last tweet:
-  summary + a CTA question. Each tweet <= 280 characters. Max 2 hashtags, last tweet only."""
+X thread rules:
+- Tweet 1: the hook as one standalone post. Tweets 2..N (3-5 total): one point each.
+  Last tweet: the takeaway + "Agree or not?". Each tweet <= 280 characters.
+  Max 2 hashtags, last tweet only."""
 
 
 def context_from_slug(slug: str) -> dict:
@@ -88,25 +98,102 @@ def typefully_configured() -> bool:
     return bool(os.getenv("TYPEFULLY_API_KEY"))
 
 
-def schedule_typefully(content: str, publish_at: str = "next-free-slot") -> dict:
-    """Create a Typefully draft (LinkedIn/X share the connected social set). publish_at:
-    'now' | 'next-free-slot' | ISO-8601. No-op-safe: returns a clear status if unconfigured."""
-    key = os.getenv("TYPEFULLY_API_KEY")
-    if not key:
-        return {"status": "not_configured", "reason": "set TYPEFULLY_API_KEY in .env"}
+# ---------------- Typefully (API v2, client in typefully.py) ----------------
+# DRAFTS ONLY: `publish_at` is never sent, so nothing is scheduled or posted. You review and
+# schedule inside Typefully.
+X_IMAGES_PER_POST = 4  # carousel PNGs are spread 4 per tweet across the first tweets
+
+
+def typefully_draft(linkedin: str = "", tweets: list[str] = None, pdf: Path = None,
+                    images: list[Path] = None, title: str = "") -> dict:
+    """Create ONE Typefully draft holding the LinkedIn post (+ carousel PDF) and the X thread
+    (+ carousel PNGs). The text must pass the same checks as hand-written posts (length, hype
+    words, blocked names). Without TYPEFULLY_API_KEY it is a dry run that returns what it would send."""
+    from . import typefully as tf
+    tweets, images = tweets or [], images or []
+    problems = []
+    if linkedin:
+        problems += [f"linkedin {r}" for r in tf.check({"platform": "linkedin", "posts": [{"text": linkedin}]}, ROOT)]
+    if tweets:
+        problems += [f"x {r}" for r in tf.check({"platform": "x", "posts": [{"text": t} for t in tweets]}, ROOT)]
+    if problems:
+        return {"status": "blocked", "reason": "; ".join(problems)}
+
+    def build(pdf_id=None, image_ids=()):
+        platforms = {}
+        if linkedin:
+            post = {"text": linkedin}
+            if pdf_id:
+                post["media_ids"] = [pdf_id]
+            platforms["linkedin"] = {"enabled": True, "posts": [post]}
+        if tweets:
+            posts = [{"text": t} for t in tweets]
+            for i in range(0, len(image_ids), X_IMAGES_PER_POST):
+                n = i // X_IMAGES_PER_POST
+                if n < len(posts):
+                    posts[n]["media_ids"] = list(image_ids[i:i + X_IMAGES_PER_POST])
+            platforms["x"] = {"enabled": True, "posts": posts}
+        return {"platforms": platforms, "draft_title": title[:100]}
+
+    if not typefully_configured():
+        return {"status": "dry_run", "reason": "set TYPEFULLY_API_KEY in .env",
+                "would_create": build(pdf.name if pdf and linkedin else None,
+                                      [p.name for p in images] if tweets else ())}
     try:
-        resp = requests.post("https://api.typefully.com/v1/drafts/", timeout=30,
-                             headers={"X-API-KEY": f"Bearer {key}"},
-                             json={"content": content, "schedule-date": publish_at})
-        resp.raise_for_status()
-        return {"status": "scheduled", "draft": resp.json()}
+        sid = tf.social_set_id()
+        pdf_id = tf.upload(sid, pdf) if pdf and linkedin else None
+        image_ids = [tf.upload(sid, p) for p in images] if tweets else []
+        draft = tf._call("POST", f"/social-sets/{sid}/drafts", build(pdf_id, image_ids))
+        return {"status": "drafted", "id": draft.get("id"), "url": draft.get("private_url", "")}
     except Exception as e:
-        return {"status": "error", "reason": str(e)[:200]}
+        return {"status": "error", "reason": str(e)[:300]}
+
+
+def schedule_typefully(posts: list[str], platform: str = "linkedin") -> dict:
+    """Dashboard button: one platform's copy to Typefully as a draft. Never schedules."""
+    return typefully_draft(linkedin=posts[0]) if platform == "linkedin" else typefully_draft(tweets=posts)
+
+
+# ---------------- one topic -> LinkedIn post + X thread + carousel ----------------
+
+def package(slug: str = "", topic: str = "", carousel: bool = True, to_typefully: bool = False,
+            log=print) -> dict:
+    """Create once, publish many: draft both posts, render the carousel, save everything to
+    output/social/<name>/, and (optionally) push it to Typefully as a single draft."""
+    import re
+    from . import carousel as car
+    ctx = context_from_slug(slug) if slug else {"title": topic, "hook": "", "summary": topic, "url": ""}
+    if not ctx.get("title"):
+        raise ValueError("provide a slug or a topic")
+    name = slug or re.sub(r"[^a-z0-9]+", "-", topic.lower()).strip("-")[:60]
+    out_dir = ROOT / "output" / "social" / name
+    out_dir.mkdir(parents=True, exist_ok=True)
+    log(f"[social] {ctx['title']}")
+    posts = generate(**ctx)
+    (out_dir / "linkedin.md").write_text(posts["linkedin"])
+    (out_dir / "x-thread.md").write_text("\n\n---\n\n".join(posts["twitter"]))
+    files = {}
+    if carousel:
+        log("  carousel: outlining + rendering")
+        files = car.render(car.outline(**ctx), out_dir)
+    result = {"title": ctx["title"], "folder": str(out_dir), **posts,
+              "carousel_pdf": str(files.get("pdf", "")),
+              "carousel_images": [str(p) for p in files.get("images", [])]}
+    if to_typefully:
+        result["typefully"] = typefully_draft(posts["linkedin"], posts["twitter"],
+                                              files.get("pdf"), files.get("images"), ctx["title"])
+        log(f"  typefully: {result['typefully']['status']} {result['typefully'].get('url') or result['typefully'].get('reason', '')}")
+    (out_dir / "package.json").write_text(json.dumps(result, indent=2, ensure_ascii=False))
+    log(f"  saved to {out_dir}")
+    return result
 
 
 if __name__ == "__main__":
-    import sys
-    ctx = context_from_slug(sys.argv[1]) if len(sys.argv) > 1 else \
-        {"title": "OpenAI ships a coding agent that runs your CI", "hook": "", "summary": "", "url": ""}
-    out = generate(**ctx)
-    print("LINKEDIN:\n", out["linkedin"], "\n\nX THREAD:\n", "\n---\n".join(out["twitter"]))
+    import argparse
+    ap = argparse.ArgumentParser(description="One topic -> LinkedIn post + X thread + carousel")
+    ap.add_argument("slug", nargs="?", default="", help="a run slug (output/review/<slug>)")
+    ap.add_argument("--topic", default="", help="or a raw topic")
+    ap.add_argument("--no-carousel", action="store_true")
+    ap.add_argument("--typefully", action="store_true", help="also create ONE Typefully draft (never scheduled)")
+    a = ap.parse_args()
+    package(a.slug, a.topic, carousel=not a.no_carousel, to_typefully=a.typefully)

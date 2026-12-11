@@ -56,6 +56,21 @@ Output lands in `output/review/<date>-<slug>/` with the .mp4 and platform-ready 
 
 Optional: drop royalty-free .mp3 tracks in `assets/music/` for an automatic background bed.
 
+## LinkedIn and X posts (via Typefully)
+
+A week of text posts and carousels lives in `content/<week>/posts.yaml` with its PDFs and images.
+
+```bash
+make social-check WEEK=week-01     # checks every post, sends nothing
+make social-drafts WEEK=week-01    # creates Typefully drafts for the posts that pass
+```
+
+- **Drafts only.** The code never sends a publish time, so nothing is scheduled or posted. You read each draft in Typefully and press Schedule.
+- A post is blocked if it still has `[CONFIRM]`, is too long (X 280, LinkedIn 3000 characters), uses a hype word from the brand kit, or contains a name from `BRAND_BLOCKED_TERMS` in `.env` (put your employer and client names there).
+- LinkedIn carousels go up as one PDF. X carousels go up as a thread, 4 images per post.
+- Running it twice does not create duplicates (`state/typefully_sent.json`). An edited post is sent again as a new draft.
+- Needs `TYPEFULLY_API_KEY` (API v2) in `.env`. Tests: `python -m unittest tests.test_typefully`.
+
 ## Dashboard
 
 A local control panel — no terminal needed day-to-day.
@@ -69,6 +84,81 @@ make dashboard        # http://localhost:8420
 - **Review** — click a card to play the video, read the YouTube/Instagram copy, see the QA checklist gap-by-gap, and Approve/Reject
 - **Config** — auto/manual switch per checkpoint (default: auto) and provider ladder per station
   (local free → free API credits → paid). Persists to `config/controls.yaml`.
+
+## Text posts + carousels (LinkedIn / X)
+
+```bash
+make social TOPIC="RAG or fine-tuning?"                  # files only
+make social TOPIC="RAG or fine-tuning?" ARGS=--typefully # + one Typefully draft
+```
+
+One topic (or a finished run's `SLUG=`) becomes a LinkedIn post, an X thread and an 8-slide
+"paper" carousel, saved to `output/social/<name>/` (`linkedin.md`, `x-thread.md`,
+`carousel.pdf` for a LinkedIn document post, `carousel-images/` for X). Rendering uses the
+same headless Chrome as screencap (set `CHROME_BIN` if it isn't found).
+
+With `--typefully` and `TYPEFULLY_API_KEY` (API v2) set, everything goes into **one
+Typefully draft**: LinkedIn post + PDF, X thread + PNGs (4 per tweet). It is never
+scheduled or posted; you review and schedule it in Typefully.
+
+## Weekly flow: review once, posts go out by themselves
+
+```bash
+make week-plan                        # picks topics, writes the next 7 days to content/<date>/posts.yaml
+make social-show WEEK=2026-12-14      # read every post with the time it will go out
+make social-approve WEEK=2026-12-14   # approve all that pass the checks (or IDS=id1,id2)
+make social-schedule WEEK=2026-12-14  # approved posts get their publish time in Typefully
+```
+
+- Times come from `config/schedule.yaml` (LinkedIn 16:00 on four weekdays, X at 10:00 and 17:00, Riyadh time). Reasons and sources: [docs/posting-schedule.md](docs/posting-schedule.md).
+- Only approved posts are scheduled. Editing a post after approval cancels the approval.
+- A post whose time has passed, or whose day has no free slot, is blocked, not sent late.
+- "Publish now" is never used. Hot news: `make social TOPIC="..." ARGS=--typefully`, then schedule it in Typefully.
+- Typefully publishes at the set time. The laptop does not need to be on after `social-schedule`.
+
+## Voice videos (your voice, visuals made in code)
+
+```bash
+make video-script TOPIC="RAG or fine-tuning?" NOTES="facts and the source to use"
+# read content/videos/<name>/script.md aloud, save the recording there as voice.m4a
+make video-build VIDEO=<name>          # -> content/videos/<name>/video.mp4 (1080x1920)
+```
+
+One slide per beat of the script. Each slide stays for its share of the words, so read the script
+as written. To post it, add an item to a week's `posts.yaml` with `media: [../videos/<name>/video.mp4]`;
+it then goes through the same check, approve and schedule steps.
+
+## Weekly learning
+
+```bash
+make learn-probe     # once: shows the field names Typefully returns
+make learn           # output/learn/<date>.md: totals, best and weakest posts, best time slot
+```
+
+Read-only. It suggests, you decide. Field names are mapped in `config/analytics.yaml` because
+Typefully's docs did not show them; the probe tells you if the mapping is right.
+
+## Mac timer (optional)
+
+`make timer-install` adds a weekly job (Saturdays 08:00) that plans the week and puts plain drafts
+in Typefully. It never approves or schedules. `make timer-remove` deletes it.
+
+## Daily topic brief
+
+```bash
+make brief        # output/briefs/<date>.md: 5 topics with angle, hook, format and source link
+```
+
+It reads the same sources as the video Strategist (news feeds, Hacker News, Reddit, web search,
+GitHub trending) and picks for the personal brand. Titles and links come from the sources, not
+from the model. It does not change the video pipeline's topic history. Each pick ends with the
+`make social TOPIC="..."` line that turns it into a post, a thread and a carousel.
+
+`make social-list STATUS=scheduled` shows what is waiting in Typefully; `STATUS=published` shows what went out.
+
+## Engagement replies
+
+A Chrome extension in `engagement/` scans the LinkedIn or X tab you are on, drafts replies to posts from the accounts in `engagement/accounts.json`, and shows each post beside its draft for you to edit and approve. See [engagement/README.md](engagement/README.md).
 
 ## Roadmap
 
