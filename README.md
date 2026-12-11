@@ -70,6 +70,10 @@ make dashboard        # http://localhost:8420
 - **Config** — auto/manual switch per checkpoint (default: auto) and provider ladder per station
   (local free → free API credits → paid). Persists to `config/controls.yaml`.
 
+## Engagement replies
+
+A Chrome extension in `engagement/` scans the LinkedIn or X tab you are on, drafts replies to posts from the accounts in `engagement/accounts.json`, and shows each post beside its draft for you to edit and approve. See [engagement/README.md](engagement/README.md).
+
 ## Roadmap
 
 See the [Project Scope](https://claude.ai/code/artifact/46a0f7dc-6f98-4ebc-949b-8873beab5591) and [Delivery Plan](https://claude.ai/code/artifact/970c5149-11c0-4847-84f5-37c05b1eaddf) documents for the full picture. The Director's contract lives in `config/storyboard.schema.json`; content judgment lives in `.claude/skills/viral-shorts-strategy/`.
