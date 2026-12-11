@@ -15,7 +15,7 @@ items:
     platform: linkedin
     posts:
       - text: |
-          I've spent 16+ years building data and AI platforms in oil & gas, petrochemicals, utilities, telecom and mining. [CONFIRM]
+          I've spent 16+ years building data and AI platforms in oil & gas, petrochemicals, utilities, telecom and mining.
 
           Most of what I've learned isn't in vendor slides.
 
@@ -39,7 +39,7 @@ items:
     platform: x
     posts:
       - text: |
-          16 years building data & AI platforms in oil & gas, utilities, telecom and mining. [CONFIRM]
+          16+ years building data & AI platforms in oil & gas, utilities, telecom and mining.
 
           Starting to share what actually works (and what breaks) when AI meets real systems.
 
@@ -224,8 +224,6 @@ items:
           Every AI design review I've done gets better with one question:
           "What happens when it's wrong?"
 
-          [CONFIRM: keep or swap for your own line]
-
   # ---------- Saturday ----------
   - id: sat-x-carousel-3
     day: Sat
@@ -244,10 +242,10 @@ items:
     day: Sat
     platform: x
     posts:
-      # [CONFIRM] added by Claude: the source is dated 8 Dec. "this week" is wrong if this
-      # goes out on Sat 19 Dec. Change it to "last week" or drop the post, then remove this marker.
+      # Reworded by Claude, 11 Dec: the source is dated 8 Dec, so "this week" was wrong for 19 Dec.
+      # Only claims the source headline supports (layers, non-destructive editing) are kept.
       - text: |
-          Google released Nano Banana 3 this week: layers, transparent backgrounds, and object-level edits. [CONFIRM]
+          Earlier this month Google released Nano Banana 3, with layers and non-destructive editing.
 
           For architects: image models are becoming editing tools, not just generators. Brand and content pipelines will change.
 

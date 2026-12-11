@@ -51,14 +51,12 @@ class Checks(unittest.TestCase):
         self.assertEqual(tf.check(self.item("video", "linkedin", ["../videos/a/video.mp4"]), d / "wk"), [])
         self.assertTrue(tf.check(self.item("video", "linkedin", ["../videos/a/missing.mp4"]), d / "wk"))
 
-    def test_week_01_only_confirm_items_blocked(self):
+    def test_week_01_passes_every_check(self):
         import yaml
         items = yaml.safe_load((WEEK / "posts.yaml").read_text())["items"]
         self.assertEqual(len(items), 20)
-        blocked = {i["id"]: tf.check(i, WEEK) for i in items if tf.check(i, WEEK)}
-        self.assertEqual(set(blocked), {"mon-li-intro", "mon-x-intro", "fri-x-7", "sat-x-8"})
-        for reasons in blocked.values():
-            self.assertTrue(all("[CONFIRM]" in r for r in reasons))
+        self.assertEqual({i["id"]: tf.check(i, WEEK) for i in items if tf.check(i, WEEK)}, {})
+        self.assertNotIn("[CONFIRM", (WEEK / "posts.yaml").read_text().split("items:", 1)[1])
 
 
 class Send(unittest.TestCase):
@@ -95,7 +93,7 @@ class Send(unittest.TestCase):
 
     def test_never_schedules_or_publishes(self):
         tf.run(WEEK, send=True)
-        self.assertEqual(len(self.drafts()), 16)                       # 20 items, 4 need [CONFIRM]
+        self.assertEqual(len(self.drafts()), 20)
         for _, path, body, headers in self.drafts():
             self.assertEqual(path, "/social-sets/7/drafts")
             self.assertEqual(headers, {"Authorization": "Bearer k"})
