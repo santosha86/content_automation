@@ -30,4 +30,12 @@ dashboard:
 publish:
 	$(PYTHON) -m pipeline.publisher $(SLUG) $(ARGS)
 
-.PHONY: setup video video-topic plan plan-topic eval dashboard publish
+# Week of LinkedIn/X posts -> Typefully. Check first; drafts only, never scheduled or posted.
+#   make social-check WEEK=week-01      make social-drafts WEEK=week-01
+social-check:
+	$(PYTHON) -m pipeline.typefully content/$(WEEK)
+
+social-drafts:
+	$(PYTHON) -m pipeline.typefully content/$(WEEK) --send $(ARGS)
+
+.PHONY: social-check social-drafts setup video video-topic plan plan-topic eval dashboard publish

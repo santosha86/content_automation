@@ -2,7 +2,7 @@
 
 Same brain, different surface: the pipeline already researches and frames AI news for
 video; this reuses that to draft text posts. Brand voice + format rules are encoded below
-(professional-but-approachable, value-first). Optionally schedules via Typefully.
+(professional-but-approachable, value-first). Optionally sends drafts to Typefully.
 """
 import json
 import os
@@ -88,18 +88,15 @@ def typefully_configured() -> bool:
     return bool(os.getenv("TYPEFULLY_API_KEY"))
 
 
-def schedule_typefully(content: str, publish_at: str = "next-free-slot") -> dict:
-    """Create a Typefully draft (LinkedIn/X share the connected social set). publish_at:
-    'now' | 'next-free-slot' | ISO-8601. No-op-safe: returns a clear status if unconfigured."""
-    key = os.getenv("TYPEFULLY_API_KEY")
-    if not key:
+def schedule_typefully(posts: list[str], platform: str = "linkedin") -> dict:
+    """Send to Typefully as a draft (API v2). Never schedules: you press Schedule in Typefully.
+    posts: one text for LinkedIn, one per tweet for an X thread."""
+    from . import typefully
+    if not typefully_configured():
         return {"status": "not_configured", "reason": "set TYPEFULLY_API_KEY in .env"}
     try:
-        resp = requests.post("https://api.typefully.com/v1/drafts/", timeout=30,
-                             headers={"X-API-KEY": f"Bearer {key}"},
-                             json={"content": content, "schedule-date": publish_at})
-        resp.raise_for_status()
-        return {"status": "scheduled", "draft": resp.json()}
+        d = typefully.create_draft(typefully.social_set_id(), platform, [{"text": t} for t in posts])
+        return {"status": "drafted", "url": d.get("private_url", "")}
     except Exception as e:
         return {"status": "error", "reason": str(e)[:200]}
 

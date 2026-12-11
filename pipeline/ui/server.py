@@ -490,10 +490,10 @@ def social_generate(body: dict = None):
 def social_schedule(body: dict = None):
     from .. import social
     body = body or {}
-    content = (body.get("content") or "").strip()
-    if not content:
-        raise HTTPException(400, "empty content")
-    return social.schedule_typefully(content, body.get("publish_at", "next-free-slot"))
+    posts = [p.strip() for p in body.get("posts") or [] if p.strip()]
+    if not posts or body.get("platform") not in ("linkedin", "x"):
+        raise HTTPException(400, "need posts and platform (linkedin or x)")
+    return social.schedule_typefully(posts, body["platform"])
 
 
 @app.get("/api/checklist")

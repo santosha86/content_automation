@@ -1,0 +1,296 @@
+# Week 1: LinkedIn and X, text and carousels.
+# Source: New-ideas/07-personal-brand-engine/brand-studio/content/week-01/week-01-posts.md
+#
+# One item = one Typefully draft. `posts` with more than one entry is a thread (X).
+# `media` paths are relative to this folder; wildcards are allowed and sorted by name.
+# A post that still contains [CONFIRM is never sent: edit the text and remove the marker.
+# `day` and `doc_title` are for you; they go into the draft title, not into the post.
+week: 1
+start: 2026-12-14   # Monday
+
+items:
+  # ---------- Monday ----------
+  - id: mon-li-intro
+    day: Mon
+    platform: linkedin
+    posts:
+      - text: |
+          I've spent 16+ years building data and AI platforms in oil & gas, petrochemicals, utilities, telecom and mining. [CONFIRM]
+
+          Most of what I've learned isn't in vendor slides.
+
+          AI projects rarely fail because of the model.
+          They fail because of messy data, unclear ownership, and designs that were too clever for the problem.
+
+          So I'm starting to share what I see, in plain words:
+
+          → Architecture in 60 seconds (RAG, agents, lakehouse, streaming)
+          → What actually breaks when AI meets a plant or a mine
+          → How to run AI when your data can't leave the country
+          → Free tools I build along the way
+
+          No hype. No "10 tools that will change your life."
+          Just architecture that works.
+
+          What's one AI topic you'd like explained simply? I'll start with the most requested.
+
+  - id: mon-x-intro
+    day: Mon
+    platform: x
+    posts:
+      - text: |
+          16 years building data & AI platforms in oil & gas, utilities, telecom and mining. [CONFIRM]
+
+          Starting to share what actually works (and what breaks) when AI meets real systems.
+
+          Architecture, not hype. Follow along.
+
+  - id: mon-x-1
+    day: Mon
+    platform: x
+    posts:
+      - text: |
+          Most AI projects don't fail at the model.
+          They fail at the data, the ownership, or a design that was too clever.
+
+          Which one have you seen most?
+
+  # ---------- Tuesday ----------
+  - id: tue-li-carousel-1
+    day: Tue
+    platform: linkedin
+    doc_title: "RAG or fine-tuning? Wrong question."
+    posts:
+      - media: [carousel-1-rag-vs-finetuning.pdf]
+        text: |
+          "Should we use RAG or fine-tuning?"
+
+          I hear this in almost every AI design review. It's the wrong question.
+
+          Ask instead: what changes, your facts or your behaviour?
+
+          → Facts change (policies, prices, manuals): RAG
+          → Behaviour changes (format, tone, a narrow skill): fine-tune
+          → Most real systems: both
+
+          And before either, try good prompting plus good retrieval. Decide with an eval set, not opinions.
+
+          Which one did your last project actually need?
+
+  - id: tue-x-carousel-1
+    day: Tue
+    platform: x
+    posts:
+      - media: ["carousel-1-rag-vs-finetuning-images/slide-0[1-4].png"]
+        text: |
+          RAG or fine-tuning is the wrong question.
+
+          Ask: do your facts change, or your behaviour?
+
+          Facts → RAG. Behaviour → fine-tune. Often both. 👇
+      - media: ["carousel-1-rag-vs-finetuning-images/slide-0[5-8].png"]
+        text: Slides 5 to 8.   # added by Claude: 4 images per X post is the safe limit
+
+  - id: tue-x-2
+    day: Tue
+    platform: x
+    posts:
+      - text: |
+          Cheapest AI upgrade most teams skip:
+          a set of real questions with expected answers.
+
+          Without it, every "improvement" is a guess.
+
+  # ---------- Wednesday ----------
+  - id: wed-li-3-questions
+    day: Wed
+    platform: linkedin
+    posts:
+      - text: |
+          3 questions I ask before approving any AI use case:
+
+          1. What decision does this change, and who makes it today?
+          If no one's decision changes, it's a demo, not a use case.
+
+          2. Where does the data come from, and who owns it?
+          If the answer is "we'll figure it out," the project will stall there.
+
+          3. What happens when it's wrong?
+          Every model is wrong sometimes. The design must say who catches it.
+
+          Three simple questions. They've saved more projects than any model choice.
+
+          What would you add as question 4?
+
+  - id: wed-x-3
+    day: Wed
+    platform: x
+    posts:
+      - text: |
+          Before building an AI use case, ask:
+          1. Whose decision does it change?
+          2. Who owns the data?
+          3. Who catches it when it's wrong?
+
+          No clear answers = no project.
+
+  - id: wed-x-4
+    day: Wed
+    platform: x
+    posts:
+      - text: |
+          "We need an agent" often means "we need a workflow with one LLM step."
+
+          Start simple. Add autonomy only where it earns its place.
+
+  # ---------- Thursday ----------
+  - id: thu-li-carousel-2
+    day: Thu
+    platform: linkedin
+    doc_title: "Your AI pilot worked. Production didn't."
+    posts:
+      - media: [carousel-2-industrial-ai-pilots.pdf]
+        text: |
+          Your AI pilot worked. Production didn't.
+
+          In plants and mines, I keep seeing the same 4 reasons, and none of them is the model:
+
+          1. Sensor tags nobody understands anymore
+          2. Time data that arrives late, out of order, or with gaps
+          3. OT owns the plant, IT owns the cloud, and the pilot lived in between
+          4. No owner after go-live: who retrains, who watches drift?
+
+          Scale the data first. Then the AI.
+
+          Which of these hit your last industrial project?
+
+  - id: thu-x-carousel-2
+    day: Thu
+    platform: x
+    posts:
+      - media: ["carousel-2-industrial-ai-pilots-images/slide-0[1-4].png"]
+        text: |
+          Your AI pilot worked. Production didn't.
+
+          In plants and mines, it's rarely the model. It's the data. 4 reasons 👇
+      - media: ["carousel-2-industrial-ai-pilots-images/slide-0[5-8].png"]
+        text: Slides 5 to 8.   # added by Claude
+
+  - id: thu-x-5
+    day: Thu
+    platform: x
+    posts:
+      - text: |
+          Industrial AI tip:
+          the cleanest dataset in your pilot is a lie.
+
+          Production data arrives late, out of order, and with gaps. Train and test for that.
+
+  # ---------- Friday ----------
+  - id: fri-li-agent
+    day: Fri
+    platform: linkedin
+    posts:
+      - text: |
+          "Agent" is the most stretched word in AI right now.
+
+          In an architecture review, I ask one thing: what is the model allowed to decide on its own?
+
+          → If nothing: it's a workflow with an LLM step. Great. Ship it.
+          → If it picks which tool to call: it's an agent. Now you need tool contracts, limits and logs.
+          → If it acts on real systems (orders, emails, changes): you need a human approval step and an audit trail.
+
+          More autonomy means more design work, not less.
+
+          Where do you draw the line in your projects?
+
+  - id: fri-x-6
+    day: Fri
+    platform: x
+    posts:
+      - text: |
+          Simple test for "is it an agent?":
+          what can the model decide on its own?
+
+          Nothing → workflow.
+          Which tool to call → agent.
+          Actions on real systems → agent + human approval.
+
+  - id: fri-x-7
+    day: Fri
+    platform: x
+    posts:
+      - text: |
+          Every AI design review I've done gets better with one question:
+          "What happens when it's wrong?"
+
+          [CONFIRM: keep or swap for your own line]
+
+  # ---------- Saturday ----------
+  - id: sat-x-carousel-3
+    day: Sat
+    platform: x
+    posts:
+      - media: ["carousel-3-sovereign-ai-stack-images/slide-0[1-4].png"]
+        text: |
+          Your data can't leave the country. Can you still use an LLM?
+
+          Yes. 5 layers 👇
+          Model · Serving · Guardrails · RAG · Audit
+      - media: ["carousel-3-sovereign-ai-stack-images/slide-0[5-8].png"]
+        text: Slides 5 to 8.   # added by Claude
+
+  - id: sat-x-8
+    day: Sat
+    platform: x
+    posts:
+      # [CONFIRM] added by Claude: the source is dated 8 Dec. "this week" is wrong if this
+      # goes out on Sat 19 Dec. Change it to "last week" or drop the post, then remove this marker.
+      - text: |
+          Google released Nano Banana 3 this week: layers, transparent backgrounds, and object-level edits. [CONFIRM]
+
+          For architects: image models are becoming editing tools, not just generators. Brand and content pipelines will change.
+
+          Source in reply.
+      - text: https://techcrunch.com/2026/12/08/googles-new-image-model-nano-banana-3-brings-non-destructive-editing-chops-with-support-for-layers/
+
+  # ---------- Sunday ----------
+  - id: sun-li-carousel-3
+    day: Sun
+    platform: linkedin
+    doc_title: "The sovereign AI stack in 5 layers"
+    posts:
+      - media: [carousel-3-sovereign-ai-stack.pdf]
+        text: |
+          "Our data can't leave the country, so we can't use LLMs."
+
+          You can. You just can't treat AI as a product you buy.
+
+          The 5-layer stack I use as a starting point:
+          1. An open-weight model on your own GPUs
+          2. A serving engine behind your own gateway
+          3. Guardrails: mask personal data in, check outputs out
+          4. RAG over your own documents, with the same access rules
+          5. Logs and an audit trail for every call
+
+          Sovereign AI is an architecture.
+
+          Which layer is hardest in your organisation?
+
+  - id: sun-x-9
+    day: Sun
+    platform: x
+    posts:
+      - text: |
+          Self-hosting an LLM is the easy part.
+          The hard parts: access rules on retrieved documents, masking personal data, and an audit trail someone will actually read.
+
+  - id: sun-x-10
+    day: Sun
+    platform: x
+    posts:
+      - text: |
+          Week 1 done. Thanks to everyone who replied.
+
+          Next week: what should I explain in 60 seconds?
+          RAG evals · lakehouse · streaming · agents

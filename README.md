@@ -70,6 +70,21 @@ make dashboard        # http://localhost:8420
 - **Config** — auto/manual switch per checkpoint (default: auto) and provider ladder per station
   (local free → free API credits → paid). Persists to `config/controls.yaml`.
 
+## LinkedIn and X posts (via Typefully)
+
+A week of text posts and carousels lives in `content/<week>/posts.yaml` with its PDFs and images.
+
+```bash
+make social-check WEEK=week-01     # checks every post, sends nothing
+make social-drafts WEEK=week-01    # creates Typefully drafts for the posts that pass
+```
+
+- **Drafts only.** The code never sends a publish time, so nothing is scheduled or posted. You read each draft in Typefully and press Schedule.
+- A post is blocked if it still has `[CONFIRM]`, is too long (X 280, LinkedIn 3000 characters), uses a hype word from the brand kit, or contains a name from `BRAND_BLOCKED_TERMS` in `.env` (put your employer and client names there).
+- LinkedIn carousels go up as one PDF. X carousels go up as a thread, 4 images per post.
+- Running it twice does not create duplicates (`state/typefully_sent.json`). An edited post is sent again as a new draft.
+- Needs `TYPEFULLY_API_KEY` (API v2) in `.env`. Tests: `python -m unittest tests.test_typefully`.
+
 ## Roadmap
 
 See the [Project Scope](https://claude.ai/code/artifact/46a0f7dc-6f98-4ebc-949b-8873beab5591) and [Delivery Plan](https://claude.ai/code/artifact/970c5149-11c0-4847-84f5-37c05b1eaddf) documents for the full picture. The Director's contract lives in `config/storyboard.schema.json`; content judgment lives in `.claude/skills/viral-shorts-strategy/`.
