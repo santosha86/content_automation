@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "Engagement Replies",
+  "version": "0.1.0",
+  "description": "Scan the LinkedIn or X tab you are on, draft replies to posts from your account list, approve each one.",
+  "permissions": ["sidePanel", "storage", "scripting", "contextMenus", "clipboardWrite"],
+  "host_permissions": [
+    "https://api.anthropic.com/*",
+    "https://x.com/*",
+    "https://www.linkedin.com/*"
+  ],
+  "background": { "service_worker": "background.js" },
+  "side_panel": { "default_path": "sidepanel.html" },
+  "action": { "default_title": "Engagement Replies" }
+}

@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  body { font: 13px system-ui, sans-serif; margin: 12px; }
+  label { display: block; font-weight: 600; margin: 10px 0 4px; }
+  textarea, input[type=password] { width: 100%; box-sizing: border-box; font: inherit; padding: 6px; }
+  button { margin: 6px 6px 0 0; padding: 6px 12px; font: inherit; cursor: pointer; }
+  #status, .st { color: #555; margin-top: 6px; min-height: 1em; }
+  .card { border: 1px solid #ccc; border-radius: 6px; padding: 8px; margin-top: 12px; }
+  .card.done { opacity: .5; }
+  .who { font-weight: 600; }
+  .who a { font-weight: normal; margin-left: 6px; }
+  .tag { font-size: 11px; color: #555; margin-left: 6px; }
+  .orig { white-space: pre-wrap; background: #f4f4f4; padding: 6px; margin: 6px 0; max-height: 140px; overflow: auto; }
+  details { margin-top: 16px; color: #555; }
+</style>
+</head>
+<body>
+  <button id="scan">Scan this tab</button>
+  <label style="display:inline;font-weight:normal"><input type="checkbox" id="all"> include posts from accounts not on my list</label>
+  <div id="status"></div>
+  <div id="cards"></div>
+
+  <details>
+    <summary>Settings</summary>
+    <label for="key">Anthropic API key</label>
+    <input id="key" type="password" placeholder="sk-ant-...">
+    <button id="save">Save key</button>
+  </details>
+
+  <template id="card">
+    <div class="card">
+      <div class="who"><span class="author"></span><span class="tag"></span><a target="_blank">open post</a></div>
+      <div class="orig"></div>
+      <textarea rows="5" placeholder="Drafting..."></textarea>
+      <button class="approve">Approve</button>
+      <button class="redraft">Redraft</button>
+      <button class="skip">Skip</button>
+      <div class="st"></div>
+    </div>
+  </template>
+
+  <script src="page.js"></script>
+  <script src="sidepanel.js"></script>
+</body>
+</html>
