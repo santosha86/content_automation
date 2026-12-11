@@ -20,23 +20,51 @@ THREAD = ['1/🧵 Hook with "quotes"', "Second tweet.\n\nIt has a blank line ins
 
 
 class ScheduleFunction(unittest.TestCase):
-    def test_no_key(self):
+    def test_no_key_is_a_dry_run(self):
         with mock.patch.dict(os.environ, {"TYPEFULLY_API_KEY": ""}):
-            self.assertEqual(social.schedule_typefully(["hi"], "x")["status"], "not_configured")
+            r = social.schedule_typefully(["hi"], "x")
+        self.assertEqual(r["status"], "dry_run")
+        self.assertNotIn("publish_at", r["would_create"])
 
-    def test_draft_only(self):
-        seen = {}
+    def _send(self, **kw):
+        sent = []
 
-        def fake_create(sid, platform, posts, title=""):
-            seen.update(sid=sid, platform=platform, posts=posts)
+        def fake_call(method, path, body=None):
+            sent.append((method, path, body))
             return {"id": 1, "private_url": "https://typefully.com/?d=1"}
 
+        with mock.patch.dict(os.environ, {"TYPEFULLY_API_KEY": "k", "BRAND_BLOCKED_TERMS": "Acme Mining"}), \
+                mock.patch.object(typefully, "social_set_id", lambda: "7"), \
+                mock.patch.object(typefully, "upload", lambda sid, p: f"m-{p.name}"), \
+                mock.patch.object(typefully, "_call", fake_call):
+            return social.typefully_draft(**kw), sent
+
+    def test_thread_from_dashboard(self):
         with mock.patch.dict(os.environ, {"TYPEFULLY_API_KEY": "k"}), \
                 mock.patch.object(typefully, "social_set_id", lambda: "7"), \
-                mock.patch.object(typefully, "create_draft", fake_create):
+                mock.patch.object(typefully, "_call", return_value={"id": 1, "private_url": "u"}) as call:
             r = social.schedule_typefully(THREAD, "x")
-        self.assertEqual(r, {"status": "drafted", "url": "https://typefully.com/?d=1"})
-        self.assertEqual(seen, {"sid": "7", "platform": "x", "posts": [{"text": t} for t in THREAD]})
+        self.assertEqual(r["status"], "drafted")
+        body = call.call_args[0][2]
+        self.assertEqual(body["platforms"], {"x": {"enabled": True, "posts": [{"text": t} for t in THREAD]}})
+        self.assertNotIn("publish_at", body)
+
+    def test_one_draft_with_post_thread_and_carousel(self):
+        imgs = [Path(f"slide-{i:02d}.png") for i in range(1, 9)]
+        r, sent = self._send(linkedin=LINKEDIN, tweets=THREAD, pdf=Path("carousel.pdf"), images=imgs, title="T")
+        self.assertEqual(r["status"], "drafted")
+        (method, path, body), = sent
+        self.assertEqual((method, path), ("POST", "/social-sets/7/drafts"))
+        self.assertEqual(body["platforms"]["linkedin"]["posts"][0]["media_ids"], ["m-carousel.pdf"])
+        self.assertEqual([len(p.get("media_ids", [])) for p in body["platforms"]["x"]["posts"]], [4, 4, 0])
+        self.assertNotIn("publish_at", body)
+
+    def test_generated_text_with_a_blocked_name_or_long_tweet_is_not_sent(self):
+        for kw in ({"linkedin": "Our work at Acme Mining shows..."}, {"tweets": ["a" * 281]},
+                   {"linkedin": "This is a game-changer."}):
+            r, sent = self._send(**kw)
+            self.assertEqual(r["status"], "blocked", kw)
+            self.assertEqual(sent, [])
 
     def test_api_error_is_reported_not_raised(self):
         with mock.patch.dict(os.environ, {"TYPEFULLY_API_KEY": "k", "TYPEFULLY_SOCIAL_SET_ID": "7"}), \
@@ -114,7 +142,7 @@ class BrowserButton(unittest.TestCase):
             page = browser.new_page()
             page.route("http://dash.test/**", handle)
             page.goto("http://dash.test/")
-            page.on("pageerror", lambda e: errors.append(str(e)))
+            page.on("pageerror", lambda e: errors.append(e.stack or str(e)))
             page.click('.tab[data-view="social"]')
             page.fill("#social-topic", "any topic")
             page.click("#social-generate")
@@ -127,7 +155,9 @@ class BrowserButton(unittest.TestCase):
                 page.wait_for_function("n => document.body.innerText.includes('draft sent')", arg=i)
                 page.wait_for_timeout(2700)              # button label resets after 2.5 s
             browser.close()
-        self.assertEqual(errors, [])
+        # Other tabs poll endpoints that this fake backend answers with {}; only errors from
+        # the Social tab code count here.
+        self.assertEqual([e for e in errors if "Social" in e], [])
         self.assertEqual(sent, [{"posts": [LINKEDIN], "platform": "linkedin"}, {"posts": THREAD, "platform": "x"}])
         self.assertTrue(all("publish_at" not in s for s in sent))
 

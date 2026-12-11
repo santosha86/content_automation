@@ -6,6 +6,7 @@ item lands in Typefully as a plain draft. You read it there and press Schedule y
     python -m pipeline.typefully content/week-01           # check only, sends nothing
     python -m pipeline.typefully content/week-01 --send    # create the drafts
     python -m pipeline.typefully content/week-01 --send --only mon-li-intro,mon-x-1
+    python -m pipeline.typefully --list scheduled          # what is waiting / what went out
 
 API reference: https://typefully.com/docs/api (v1 stopped working on 15 June 2026).
 """
@@ -79,6 +80,19 @@ def create_draft(sid: str, platform: str, posts: list[dict], title: str = "") ->
     if title:
         body["draft_title"] = title
     return _call("POST", f"/social-sets/{sid}/drafts", body)
+
+
+def drafts(status: str = "") -> list[dict]:
+    """Latest 50 drafts. status: draft | scheduled | published | error (empty = all)."""
+    q = "?limit=50&order_by=-updated_at" + (f"&status={status}" if status else "")
+    return _call("GET", f"/social-sets/{social_set_id()}/drafts{q}").get("results", [])
+
+
+def show(status: str = "") -> None:
+    for d in drafts(status):
+        when = d.get("published_at") or d.get("scheduled_date") or ""
+        link = d.get("linkedin_published_url") or d.get("x_published_url") or d.get("private_url") or ""
+        print(f'{d.get("status", ""):10}{str(when)[:16]:18}{(d.get("preview") or "")[:60]!r}  {link}')
 
 
 # ---------- checks ----------
@@ -182,8 +196,15 @@ def run(folder: Path, send: bool = False, only: set[str] = None) -> int:
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser(description="Send a week of posts to Typefully as drafts.")
-    ap.add_argument("folder", type=Path, help="folder with posts.yaml, e.g. content/week-01")
+    ap.add_argument("folder", type=Path, nargs="?", help="folder with posts.yaml, e.g. content/week-01")
+    ap.add_argument("--list", nargs="?", const="", metavar="STATUS",
+                    help="list what is in Typefully: draft, scheduled, published (empty = all)")
     ap.add_argument("--send", action="store_true", help="create the drafts (default: check only)")
     ap.add_argument("--only", default="", help="comma-separated item ids")
     a = ap.parse_args()
+    if a.list is not None:
+        show(a.list)
+        sys.exit(0)
+    if not a.folder:
+        ap.error("give a folder, or --list")
     sys.exit(run(a.folder, a.send, set(filter(None, a.only.split(",")))))

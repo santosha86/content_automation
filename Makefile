@@ -38,4 +38,20 @@ social-check:
 social-drafts:
 	$(PYTHON) -m pipeline.typefully content/$(WEEK) --send $(ARGS)
 
-.PHONY: social-check social-drafts setup video video-topic plan plan-topic eval dashboard publish
+# One topic -> LinkedIn post + X thread + carousel (PDF + PNGs) in output/social/<name>/.
+#   make social TOPIC="RAG or fine-tuning?"          (files only)
+#   make social TOPIC="..." ARGS=--typefully         (also ONE Typefully draft, never scheduled)
+#   make social SLUG=2026-07-11-...                  (from a finished video run)
+social:
+	$(PYTHON) -m pipeline.social $(SLUG) --topic "$(TOPIC)" $(ARGS)
+
+# Today's topic picks for LinkedIn and X -> output/briefs/<date>.md
+brief:
+	$(PYTHON) -m pipeline.brief
+
+# What is in Typefully:  make social-list            (all)
+#                        make social-list STATUS=scheduled | published | draft
+social-list:
+	$(PYTHON) -m pipeline.typefully --list $(STATUS)
+
+.PHONY: brief social-list social social-check social-drafts setup video video-topic plan plan-topic eval dashboard publish

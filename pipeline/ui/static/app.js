@@ -484,8 +484,8 @@ async function scheduleSocial(btn) {
   const r = await (await fetch("/api/social/schedule", {
     method: "POST", headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ posts, platform: btn.dataset.platform }) })).json();
-  btn.textContent = r.status === "drafted" ? "draft sent ✓" : (r.status === "not_configured" ? "add TYPEFULLY_API_KEY" : "failed");
-  toast(r.status === "drafted" ? "Draft is in Typefully. Schedule it there." : (r.status === "not_configured" ? "Add TYPEFULLY_API_KEY to .env" : (r.reason || "Send failed")),
+  btn.textContent = r.status === "drafted" ? "draft sent ✓" : (r.status === "dry_run" ? "add TYPEFULLY_API_KEY" : (r.status === "blocked" ? "blocked" : "failed"));
+  toast(r.status === "drafted" ? "Draft is in Typefully. Schedule it there." : (r.status === "dry_run" ? "Add TYPEFULLY_API_KEY to .env" : (r.reason || "Send failed")),
     r.status === "drafted" ? "good" : "bad");
   setTimeout(() => (btn.textContent = "send draft"), 2500);
 }

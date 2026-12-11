@@ -111,6 +111,15 @@ class Send(unittest.TestCase):
         self.assertEqual(body["platforms"]["linkedin"]["posts"][0]["media_ids"], ["m-carousel-1-rag-vs-finetuning.pdf"])
         self.assertIn("RAG or fine-tuning? Wrong question.", body["draft_title"])
 
+    def test_list_reads_only(self):
+        with mock.patch.object(tf.requests, "request", return_value=FakeResp({"results": [
+                {"status": "published", "published_at": "2026-12-14T06:00:00Z", "preview": "Most AI projects",
+                 "x_published_url": "https://x.com/u/status/1"}]})) as req, mock.patch("builtins.print") as out:
+            tf.show("published")
+        method, url = req.call_args[0]
+        self.assertEqual((method, url), ("GET", tf.API + "/social-sets/7/drafts?limit=50&order_by=-updated_at&status=published"))
+        self.assertIn("https://x.com/u/status/1", out.call_args[0][0])
+
     def test_second_run_does_not_duplicate(self):
         tf.run(WEEK, send=True, only={"mon-x-1"})
         tf.run(WEEK, send=True, only={"mon-x-1"})
