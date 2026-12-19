@@ -1,0 +1,19 @@
+{
+  "name": "content-automation-remotion",
+  "private": true,
+  "description": "Draws the motion voice video. Content and timing come from Python (pipeline/motion.py).",
+  "scripts": {
+    "studio": "remotion studio src/index.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@remotion/cli": "4.0.550",
+    "react": "19.2.9",
+    "react-dom": "19.2.9",
+    "remotion": "4.0.550"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.7",
+    "typescript": "5.9.3"
+  }
+}

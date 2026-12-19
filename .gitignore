@@ -19,6 +19,8 @@ assets/music/*
 *.mp3
 *.wav
 *.aiff
+*.m4a
+*.aac
 state/tts_cache/
 state/queue.json
 
