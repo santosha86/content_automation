@@ -14,6 +14,7 @@ Contract (contentos migration 013_video_contract, table content_calendar):
 Nothing is posted anywhere: the contentos app decides what to send to Typefully.
 """
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -90,6 +91,31 @@ class Supabase:
         r.raise_for_status()
         return f"{self.url}/storage/v1{r.json()['signedURL']}"
 
+def source_hash(row: dict) -> str:
+    """Fingerprint of the post text the video is made from."""
+    text = "\n".join(row.get(k) or "" for k in ("topic", "hook", "li_draft"))
+    return hashlib.sha256(text.encode()).hexdigest()
+
+
+def archive_if_changed(folder: Path, row: dict, log=print) -> None:
+    """If the post changed since this folder's script was written, move the old script,
+    voice and videos to old-<time>/ so the new request starts fresh. Nothing is deleted."""
+    marker = folder / ".source"
+    if not (folder / "beats.json").exists():
+        return
+    if not marker.exists():                      # folder from before this check: assume current
+        marker.write_text(source_hash(row))
+        return
+    if marker.read_text().strip() == source_hash(row):
+        return
+    old = folder / f"old-{datetime.now(timezone.utc).strftime('%Y%m%dT%H%M%SZ')}"
+    old.mkdir()
+    for p in list(folder.iterdir()):
+        if p.is_file():
+            p.rename(old / p.name)
+    log(f"  post changed since the last script: old files moved to {old.name}/")
+
+
 def folder_for(row: dict) -> Path:
     return VIDEOS / (re.sub(r"[^A-Za-z0-9._-]+", "-", row["content_id"]).strip("-") or row["id"])
 
@@ -137,8 +163,10 @@ def process(row: dict, db, write: bool, upload: bool, log=print) -> str:
         return db.update(rid, fields, only_if)
 
     log(f"{row['content_id']} ({status}) -> {folder.relative_to(ROOT)}")
+    archive_if_changed(folder, row, log)
     if not (folder / "beats.json").exists():
         save_script(folder, row.get("video_beats") or write_script(row))
+        (folder / ".source").write_text(source_hash(row))
         log(f"  script ready: {(folder / 'script.md').relative_to(ROOT)}")
     data = json.loads((folder / "beats.json").read_text())
     if status == "requested":
@@ -159,11 +187,17 @@ def process(row: dict, db, write: bool, upload: bool, log=print) -> str:
         path, kind = make_video(folder, log=log)
         url = db.upload(path, f"{row['user_id']}/{folder.name}.mp4") if (upload and write) else str(path)
     except Exception as e:  # any failure is recorded on the row, then the next row runs
-        save({"video_status": "failed", "video_error": str(e)[:2000]})
+        if not save({"video_status": "failed", "video_error": str(e)[:2000]}, only_if="rendering"):
+            log("  failed, but the request was cancelled meanwhile: row left as the app set it")
+            return "cancelled"
         log(f"  failed: {e}")
         return "failed"
-    save({"video_status": "ready", "video_url": url, "video_kind": kind, "video_error": None,
-          "video_rendered_at": datetime.now(timezone.utc).isoformat()})
+    # only_if: if the post was edited or the request cancelled during the render, the app has
+    # cleared video_status; this video is then out of date and must not be attached.
+    if not save({"video_status": "ready", "video_url": url, "video_kind": kind, "video_error": None,
+                 "video_rendered_at": datetime.now(timezone.utc).isoformat()}, only_if="rendering"):
+        log(f"  done, but the request was cancelled or the post edited meanwhile: not marked ready ({path})")
+        return "cancelled"
     log(f"  ready ({kind}): {url}")
     return "ready"
 
@@ -180,8 +214,15 @@ def main(argv=None):
     db = Supabase()
     rows = db.jobs(a.id, a.limit)
     print(f"{len(rows)} approved post(s) waiting for a video" + ("" if a.write else " (dry run: no database writes)"))
+    errors = 0
     for row in rows:
-        process(row, db, a.write, a.upload)
+        try:
+            process(row, db, a.write, a.upload)
+        except Exception as e:  # one bad row (script, voice download, network) must not stop the others
+            errors += 1
+            print(f"  error on {row.get('content_id') or row.get('id')}: {e} (row left as it was; next run retries)")
+    if errors:
+        raise SystemExit(f"{errors} row(s) had errors, see above")
 
 
 if __name__ == "__main__":

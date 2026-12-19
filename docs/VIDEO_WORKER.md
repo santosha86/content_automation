@@ -58,6 +58,12 @@ Nothing is posted: the contentos app attaches `video_url` to the Typefully draft
 
 ## Known limits
 
+- If the post text changed since its folder's script was written (edited and approved again), the
+  worker moves the old script, voice and videos to `old-<time>/` in that folder and starts fresh.
+  Nothing is deleted. If the post is edited or the request cancelled during a render, the finished
+  video is not marked ready (the app has already cleared the request).
+- One failing row (script, voice download, network) is logged and skipped; the others still run.
+  The command then exits with an error so you notice.
 - A row left in `rendering` (for example the Mac slept mid-render) stays there. Set it back to
   `scripted` in the app or SQL to retry. A `failed` row retries when the app sets `requested` again.
 - Whisper needs its model on first run (downloaded by faster-whisper, as for the Shorts editor).
