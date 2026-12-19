@@ -204,6 +204,66 @@ class WorkerFlow(unittest.TestCase):
         self.assertTrue(any("[dry run]" in line for line in self.log))
 
 
+class Freshness(unittest.TestCase):
+    setUp, tearDown, run_row = WorkerFlow.setUp, WorkerFlow.tearDown, WorkerFlow.run_row
+
+    def test_edited_post_archives_old_files(self):
+        db = FakeDB()
+        self.run_row(db)                                  # writes beats.json and .source
+        folder = self.root / "2026-12-20-P1-1"
+        (folder / "voice.m4a").write_bytes(b"old voice")
+        self.row = {**self.row, "li_draft": "edited post", "video_status": "requested"}
+        self.assertEqual(self.run_row(FakeDB()), "scripted")   # waits for a new voice
+        self.assertFalse((folder / "voice.m4a").exists())
+        old = [p for p in folder.iterdir() if p.is_dir() and p.name.startswith("old-")]
+        self.assertEqual(len(old), 1)
+        self.assertTrue((old[0] / "voice.m4a").exists())
+        self.assertTrue((folder / "beats.json").exists())
+
+    def test_same_post_keeps_voice(self):
+        self.run_row(FakeDB())
+        folder = self.root / "2026-12-20-P1-1"
+        (folder / "voice.m4a").write_bytes(b"x")
+        self.row = {**self.row, "video_status": "scripted"}
+        with mock.patch("pipeline.motion.make_video", return_value=(folder / "video-motion.mp4", "motion")):
+            self.assertEqual(self.run_row(FakeDB("scripted")), "ready")
+
+    def test_cancelled_during_render_not_marked_ready(self):
+        class CancelledDB(FakeDB):
+            def update(self, rid, fields, only_if=""):
+                ok = super().update(rid, fields, only_if)
+                if fields.get("video_status") == "rendering":
+                    self.status = None            # the app cleared it while rendering
+                return ok
+        db = CancelledDB("scripted")
+        self.row["video_status"] = "scripted"
+        folder = self.root / "2026-12-20-P1-1"
+        folder.mkdir()
+        (folder / "voice.m4a").write_bytes(b"x")
+        with mock.patch("pipeline.motion.make_video", return_value=(folder / "video-motion.mp4", "motion")):
+            self.assertEqual(self.run_row(db), "cancelled")
+        self.assertEqual([w["video_status"] for w in db.writes], ["rendering"])
+
+
+class MainLoop(unittest.TestCase):
+    def test_one_bad_row_does_not_stop_the_rest(self):
+        rows = [{"id": "a", "content_id": "a"}, {"id": "b", "content_id": "b"}]
+        db = mock.Mock()
+        db.jobs.return_value = rows
+        seen = []
+
+        def fake(row, *a, **k):
+            seen.append(row["id"])
+            if row["id"] == "a":
+                raise ValueError("script needs at least 3 beats")
+        with mock.patch.object(video_worker, "Supabase", return_value=db), \
+             mock.patch.object(video_worker, "process", side_effect=fake), \
+             mock.patch("dotenv.load_dotenv"):
+            with self.assertRaises(SystemExit):
+                video_worker.main([])
+        self.assertEqual(seen, ["a", "b"])
+
+
 class Upload(unittest.TestCase):
     def test_private_upload_returns_signed_url(self):
         resp = lambda body: mock.Mock(raise_for_status=lambda: None, json=lambda: body)
