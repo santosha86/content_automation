@@ -204,5 +204,19 @@ class WorkerFlow(unittest.TestCase):
         self.assertTrue(any("[dry run]" in line for line in self.log))
 
 
+class Upload(unittest.TestCase):
+    def test_private_upload_returns_signed_url(self):
+        resp = lambda body: mock.Mock(raise_for_status=lambda: None, json=lambda: body)
+        with mock.patch.dict("os.environ", {"SUPABASE_URL": "https://p.supabase.co", "SUPABASE_SERVICE_ROLE_KEY": "k"}), \
+             tempfile.NamedTemporaryFile(suffix=".mp4") as f, \
+             mock.patch.object(video_worker.requests, "post",
+                               side_effect=[resp({"Key": "videos/u1/c1.mp4"}),
+                                            resp({"signedURL": "/object/sign/videos/u1/c1.mp4?token=t"})]) as post:
+            url = video_worker.Supabase().upload(Path(f.name), "u1/c1.mp4")
+        self.assertEqual(url, "https://p.supabase.co/storage/v1/object/sign/videos/u1/c1.mp4?token=t")
+        self.assertEqual(post.call_args_list[0].args[0], "https://p.supabase.co/storage/v1/object/videos/u1/c1.mp4")
+        self.assertEqual(post.call_args_list[1].kwargs["json"], {"expiresIn": 7 * 24 * 3600})
+
+
 if __name__ == "__main__":
     unittest.main()

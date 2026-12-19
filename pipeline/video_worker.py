@@ -2,7 +2,7 @@
 
     python -m pipeline.video_worker                 # dry run: local work only, prints DB writes
     python -m pipeline.video_worker --write         # also writes status and video_url to contentos
-    python -m pipeline.video_worker --write --upload  # and puts the mp4 in Supabase Storage
+    python -m pipeline.video_worker --write --upload  # and puts the mp4 in private Supabase Storage (signed URL)
 
 Contract (contentos migration 013_video_contract, table content_calendar):
   picks rows with approved_at NOT NULL and video_status in (requested, scripted)
@@ -26,7 +26,8 @@ from .timing import find_voice
 from .util import ROOT
 
 VIDEOS = ROOT / "content" / "videos"
-BUCKET = "videos"
+BUCKET = "videos"                 # private (contentos migration 014)
+SIGNED_SECONDS = 7 * 24 * 3600
 FIELDS = "id,user_id,content_id,topic,hook,li_draft,video_status,video_beats,video_voice_url"
 
 _PROMPT = """Write a script for a 60 to 120 second vertical video that this person will read aloud.
@@ -79,12 +80,15 @@ class Supabase:
         return bool(r.json())
 
     def upload(self, path: Path, key: str) -> str:
+        """Upload to the private bucket and return a signed URL (the app re-signs before sending)."""
         with open(path, "rb") as f:
             r = requests.post(f"{self.url}/storage/v1/object/{BUCKET}/{key}", data=f, timeout=600,
                               headers=self._h(**{"Content-Type": "video/mp4", "x-upsert": "true"}))
         r.raise_for_status()
-        return f"{self.url}/storage/v1/object/public/{BUCKET}/{key}"
-
+        r = requests.post(f"{self.url}/storage/v1/object/sign/{BUCKET}/{key}", json={"expiresIn": SIGNED_SECONDS},
+                          headers=self._h(), timeout=30)
+        r.raise_for_status()
+        return f"{self.url}/storage/v1{r.json()['signedURL']}"
 
 def folder_for(row: dict) -> Path:
     return VIDEOS / (re.sub(r"[^A-Za-z0-9._-]+", "-", row["content_id"]).strip("-") or row["id"])

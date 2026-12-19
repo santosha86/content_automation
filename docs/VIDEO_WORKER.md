@@ -46,8 +46,9 @@ Nothing is posted: the contentos app attaches `video_url` to the Typefully draft
    ```
    It lists approved posts with a video requested, writes their scripts locally, and prints
    the database writes it would make. No row changes.
-4. When happy, the real run: `make video-worker ARGS=--write`. Add `--upload` only after a
-   Storage bucket named `videos` exists (there is none today).
+4. When happy, the real run: `make video-worker ARGS="--write --upload"`. The mp4 goes to the
+   private bucket `videos` and `video_url` gets a 7-day signed URL; the app re-signs it before
+   sending to Typefully. Without `--upload`, `video_url` is a local path the app cannot use.
 
 `beats.json` shape (the app may also store it in `video_beats`):
 ```json
@@ -60,6 +61,5 @@ Nothing is posted: the contentos app attaches `video_url` to the Typefully draft
 - A row left in `rendering` (for example the Mac slept mid-render) stays there. Set it back to
   `scripted` in the app or SQL to retry. A `failed` row retries when the app sets `requested` again.
 - Whisper needs its model on first run (downloaded by faster-whisper, as for the Shorts editor).
-- Upload makes the file public at a Storage URL. Use a private bucket and signed URLs instead if
-  the videos must stay private before posting.
+- Storage limit is 50 MB per file. My test render came out at about 0.12 MB per second, so about 15 MB for 2 minutes (estimate; real footage size depends on the slides).
 - Footer and end-card text are in `config/settings.yaml` under `motion`.
