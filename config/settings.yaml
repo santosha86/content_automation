@@ -63,3 +63,10 @@ scout:
   max_age_hours: 48
   # Trend lanes (free): Hacker News + these subreddits feed hotter candidates into ranking.
   subreddits: [artificial, MachineLearning, LocalLLaMA, OpenAI, singularity, ChatGPT]
+
+# Motion voice video (Remotion, pipeline/motion.py). Footer and end card text.
+motion:
+  byline: "SANTOSH · DATA & AI ARCHITECT"
+  handle: "Architecture, not hype."
+  end_card: "Follow for the next one."
+  end_card_seconds: 2.0

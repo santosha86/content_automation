@@ -30,4 +30,17 @@ dashboard:
 publish:
 	$(PYTHON) -m pipeline.publisher $(SLUG) $(ARGS)
 
-.PHONY: setup video video-topic plan plan-topic eval dashboard publish
+# Voice video for approved contentos posts (docs/VIDEO_WORKER.md). Dry run unless ARGS=--write.
+remotion-setup:
+	cd remotion && npm ci
+
+video-motion:
+	$(PYTHON) -m pipeline.motion content/videos/$(VIDEO)
+
+video-worker:
+	$(PYTHON) -m pipeline.video_worker $(ARGS)
+
+test:
+	$(PYTHON) -m unittest discover -s tests
+
+.PHONY: setup video video-topic plan plan-topic eval dashboard publish remotion-setup video-motion video-worker test

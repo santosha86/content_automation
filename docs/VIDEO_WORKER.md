@@ -1,0 +1,65 @@
+# Video worker: voice videos for contentos posts
+
+contentos (Supabase `content_calendar`) is the record. This repo only makes the video.
+Python does content and timing; Remotion (`remotion/`) only draws.
+
+```
+contentos: approved post, video_status = requested
+   │ pipeline/video_worker.py
+   ▼
+content/videos/<content_id>/beats.json + script.md      video_status = scripted
+   │ you record voice.m4a in that folder (or the app sets video_voice_url)
+   ▼
+pipeline/timing.py   faster-whisper word times -> beat start/end, bullet times -> timings.json
+pipeline/motion.py   props.json -> npx remotion render VoiceShort -> video-motion.mp4
+                     if Node or the render fails: slide video (PR 3 voicevideo if present, else ffmpeg)
+   ▼
+video_status = ready, video_url, video_kind (motion | slides)   or   failed + video_error
+```
+
+Contract: contentos migration `013_video_contract.sql` and `docs/VIDEO_CONTRACT.md` there.
+The worker picks only rows with `approved_at` set and `video_status` in (requested, scripted).
+It claims a row with a conditional update, so two runs never take the same row.
+Nothing is posted: the contentos app attaches `video_url` to the Typefully draft.
+
+## Test on your Mac (about 15 minutes)
+
+1. Install the Remotion project (needs Node 18+; first render also downloads a headless Chrome):
+   ```bash
+   git checkout claude/project-thread-lndd00 && git pull
+   make remotion-setup
+   make test
+   ```
+2. Render without the database. Make a folder with a script and your voice:
+   ```bash
+   mkdir -p content/videos/test-rag
+   # put a beats.json in it (shape below), then record yourself reading the "say" lines:
+   # save as content/videos/test-rag/voice.m4a
+   make video-motion VIDEO=test-rag
+   open content/videos/test-rag/video-motion.mp4
+   ```
+   Check: each title changes on the word where you start that beat; bullets appear when you say them.
+   `timings.json` lists any beat it could not find in your voice under `unaligned`.
+3. Dry run against contentos (reads only). Add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` to `.env`, then:
+   ```bash
+   make video-worker
+   ```
+   It lists approved posts with a video requested, writes their scripts locally, and prints
+   the database writes it would make. No row changes.
+4. When happy, the real run: `make video-worker ARGS=--write`. Add `--upload` only after a
+   Storage bucket named `videos` exists (there is none today).
+
+`beats.json` shape (the app may also store it in `video_beats`):
+```json
+{"title": "RAG or fine-tuning?", "series": "Architecture in 60",
+ "beats": [{"say": "Spoken text for this beat.", "title": "Slide title", "accent": "orange words", "bullets": ["max 3"]}]}
+```
+
+## Known limits
+
+- A row left in `rendering` (for example the Mac slept mid-render) stays there. Set it back to
+  `scripted` in the app or SQL to retry. A `failed` row retries when the app sets `requested` again.
+- Whisper needs its model on first run (downloaded by faster-whisper, as for the Shorts editor).
+- Upload makes the file public at a Storage URL. Use a private bucket and signed URLs instead if
+  the videos must stay private before posting.
+- Footer and end-card text are in `config/settings.yaml` under `motion`.
