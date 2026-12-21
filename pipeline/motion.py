@@ -31,6 +31,7 @@ def build_props(data: dict, timings: dict, voice_name: str) -> dict:
     return {"title": data.get("title", ""), "series": data.get("series", ""),
             "handle": brand.get("handle", ""), "byline": brand.get("byline", ""),
             "endCard": brand.get("end_card", ""), "endCardSeconds": float(brand.get("end_card_seconds", 2.0)),
+            "loop": bool(brand.get("loop", True)),
             "audioSrc": voice_name, "duration": timings["duration"], "beats": beats,
             "words": [{"w": w["w"], "start": w["start"], "end": w["end"]} for w in timings["words"]]}
 

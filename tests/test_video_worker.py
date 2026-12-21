@@ -77,7 +77,7 @@ class Props(unittest.TestCase):
         t = {"duration": 12.0, "words": words, **timing.align(BEATS, words, 12.0)}
         p = motion.build_props({"title": "T", "series": "Build Log", "beats": BEATS}, t, "voice.m4a")
         self.assertEqual(set(p), {"title", "series", "handle", "byline", "endCard", "endCardSeconds",
-                                  "audioSrc", "duration", "beats", "words"})
+                                  "loop", "audioSrc", "duration", "beats", "words"})
         self.assertEqual(p["audioSrc"], "voice.m4a")
         self.assertEqual(len(p["beats"]), 3)
         self.assertEqual(set(p["beats"][1]), {"title", "accent", "bullets", "start", "end", "bulletsAt"})

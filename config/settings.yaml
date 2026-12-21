@@ -70,3 +70,6 @@ motion:
   handle: "Architecture, not hype."
   end_card: "Follow for the next one."
   end_card_seconds: 2.0
+  # true: no end card; the video ends on its opening frame so the Short replays seamlessly.
+  # Put the call to action in the last spoken line instead. false: show end_card after the voice.
+  loop: true

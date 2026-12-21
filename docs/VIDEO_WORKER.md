@@ -56,6 +56,22 @@ Nothing is posted: the contentos app attaches `video_url` to the Typefully draft
  "beats": [{"say": "Spoken text for this beat.", "title": "Slide title", "accent": "orange words", "bullets": ["max 3"]}]}
 ```
 
+## Retention rules in the template
+
+`remotion/src/VoiceShort.tsx` follows the short-form research. Nothing changes in `beats.json`.
+
+- **Hook in the first 1 to 2 s:** beat 1 is drawn big and complete from the first frame, with no
+  fade-in, so the opening frame already shows the claim. Write beat 1's `title` (and `accent`) as
+  the same words you say first.
+- **A change every 2 to 4 s:** inside a beat the picture punches in or out every 3 s (`CUT_EVERY`),
+  on top of the bullets appearing as you say them and the cut to each new beat.
+- **Word-by-word captions:** up to 3 words at a time, a new chunk after a comma, full stop or
+  pause; the spoken word turns orange and pops.
+- **Loop ending:** with `motion.loop: true` (the default) there is no end card. After the voice,
+  the silent opening picture plays for 0.5 s, so the last frame matches the first and a replay
+  looks continuous. Put the call to action in your last spoken line. Set `loop: false` to get the
+  old end card back.
+
 ## Known limits
 
 - If the post text changed since its folder's script was written (edited and approved again), the
